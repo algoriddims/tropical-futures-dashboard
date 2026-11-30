@@ -39,7 +39,7 @@ The performance, products/sizes and channel views read the snapshot's `analytics
    `buildAnalytics` (`app/src/analytics/shopifyAdapter.ts`) parses money to integer cents, de-duplicates identical rows (and refuses conflicting ones), records missing days as unknown, flags variant-vs-channel totals that don't reconcile, and refuses costs in a second currency. The legacy views are derived from the same extract (`legacyBridge.ts`), so both agree.
 3. **Upload** as below. Regenerate the metric dictionary after changing definitions: `npx vite-node scripts/metrics-doc.ts` (a test fails if `docs/metrics.md` is out of date).
 
-Small results come back inline instead of as a file; ask for a longer range or more columns so the connector saves them, rather than retyping numbers. Last run: 16 Nov 2026 (sales 16 Nov 2025 – 15 Nov 2026).
+Small results come back inline instead of as a file; ask for a longer range or more columns so the connector saves them, rather than retyping numbers. Last run: 30 Nov 2026 (sales 30 Nov 2025 – 29 Nov 2026). The connector saves large results to files; inline results can be recovered from the session transcript, so nothing needs retyping.
 
 The older single-file extract below still builds (legacy views only, no `analytics` block).
 

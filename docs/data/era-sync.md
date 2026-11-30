@@ -66,3 +66,16 @@ To repeat it, say in a Claude session on this repo with ERA and Shopify connecte
 - Snapshot, not live: balances are as of the bank's last report to ERA.
 - Classification is rule-based; check the Other line and tell Claude about new vendors.
 - Card spending is counted when charged, so a month's spending is not the same as the cash that left checking that month.
+
+## Third sync (30 Nov 2026, 1 May – 30 Nov)
+
+- Every account-month of copied spending again matched ERA's monthly totals to the cent.
+- Balances on 30 Nov: checking $4,677.44, savings $28.73, card owes $2,204.52, so net cash is **$2,501.65**. On 16 Nov it was $8,201.
+- New since 16 Nov:
+  - an **outgoing wire of $4,793.10** on 27 Nov, plus a $5 wire fee;
+  - two more Alibaba card charges, $263.69 and $168.71;
+  - a third Intuit deposit of $2,209.62 dated 11 Nov, which arrived after the last sync.
+- Rules added:
+  - `ALIBABA` → production (the cap supplier is paid through Alibaba).
+  - `TRANSFER FEE` (Intuit's fee on each QuickBooks deposit) → bank fees, instead of Other.
+- **Open question for the owner:** which production costs did the 27 Nov wire and the Alibaba charges pay? Until the runs are marked paid, the cash plan still subtracts them as owed, so it may count them twice.
