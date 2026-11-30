@@ -62,6 +62,13 @@ describe('ERA classification', () => {
     expect(classify(tx('d', 'card', 15, 'Cursor'), 'CARD')).toEqual({ kind: 'OUT', to: 'SOFTWARE' });
   });
 
+  it('supplier payments through Alibaba are production; the fee on a QuickBooks deposit is a fee', () => {
+    expect(classify(tx('d', 'card', -652.39, 'Alibaba.com'), 'CARD')).toEqual({ kind: 'OUT', to: 'PRODUCTION' });
+    expect(classify(tx('d', 'chk', -87.78, 'Transfer Fee'), 'CHECKING')).toEqual({ kind: 'OUT', to: 'BANK_FEES' });
+    // an internal move between the synced accounts is still internal
+    expect(classify(tx('d', 'sav', -12, 'Transfer to Checking'), 'SAVINGS').kind).toBe('INTERNAL');
+  });
+
   it('a transfer from an account outside the synced list is money from the owner, not an internal move', () => {
     const ext = { ...tx('d', 'chk', 500, 'Online Transfer from Checking 0000', true), externalTransfer: true };
     expect(classify(ext, 'CHECKING')).toEqual({ kind: 'IN', to: 'OWNER_TRANSFERS' });

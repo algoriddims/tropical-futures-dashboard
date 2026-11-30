@@ -59,10 +59,11 @@ const RULES: { re: RegExp; cls: (t: EraTxn, kind: AccountKind) => Class | null }
   // are income, not refunds of that vendor's spend line
   { re: /INTUIT DEPOSIT|ZELLE TRANSFER FROM|ZELLE PAYMENT FROM/, cls: (t) => (t.amount > 0 ? { kind: 'IN', to: 'OTHER_IN' } : null) },
   // spending
-  { re: /PEACHY PRINT|ALIPAY|OUTGOING WIRE/, cls: () => ({ kind: 'OUT', to: 'PRODUCTION' }) },
+  { re: /PEACHY PRINT|ALIPAY|ALIBABA|OUTGOING WIRE/, cls: () => ({ kind: 'OUT', to: 'PRODUCTION' }) },
   { re: /QWIK PACK|\bUPS\b|USPS|FEDEX|DHL|DELBROS/, cls: () => ({ kind: 'OUT', to: 'SHIPPING' }) },
   { re: /^FACEBOOK$|FACEBK/, cls: () => ({ kind: 'OUT', to: 'ADS' }) },
-  { re: /OVERDRAFT|WIRE FEE|MEMBERSHIP FEE|SERVICE FEE/, cls: () => ({ kind: 'OUT', to: 'BANK_FEES' }) },
+  // TRANSFER FEE: the fee Intuit takes on each QuickBooks payment deposit
+  { re: /OVERDRAFT|WIRE FEE|MEMBERSHIP FEE|SERVICE FEE|^TRANSFER FEE$/, cls: () => ({ kind: 'OUT', to: 'BANK_FEES' }) },
   { re: /ZELLE/, cls: () => ({ kind: 'OUT', to: 'ZELLE' }) },
   {
     re: /QUICKBOOKS|INTUIT|ADOBE|CURSOR|GOOGLE|KLAVIYO|ANTHROPIC|CLAUDE|MOONSHOT|ELEVENLABS|OBSIDIAN|TYPEFORM|FIGMA|BLUEHOST|PROTON|PERPLEXITY|RADAR|DIVISARE|META PAY|^SHOPIFY$/,
