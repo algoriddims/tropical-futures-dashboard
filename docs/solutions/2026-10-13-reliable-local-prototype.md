@@ -1,6 +1,6 @@
 # Milestone 1 — reliable local prototype
 
-Date: 13 October 2026. Scope: the first milestone in [TFI-Terminal-Handoff.md](../../TFI-Terminal-Handoff.md). Work was done in a Linux cloud container (Node 22.22.0, npm 10.9.4), not on the founder's Windows machine. No live accounts were connected or touched. All data used in checks was synthetic.
+Date: 13 October 2026. Scope: the first milestone in the [13 Oct handoff](../reference/TFI-Terminal-Handoff-2026-10-13.md). Work was done in a Linux cloud container (Node 22.22.0, npm 10.9.4), not on the founder's Windows machine. No live accounts were connected or touched. All data used in checks was synthetic.
 
 ## Baseline (before any code change)
 

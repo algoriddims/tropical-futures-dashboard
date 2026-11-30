@@ -1,119 +1,145 @@
-# Tropical Futures Terminal — Claude Code implementation handoff
+# Tropical Futures Terminal — current handoff
 
-Updated 13 October 2026. **Ready to begin implementation; not a completed or connected dashboard.**
+Updated **30 November 2026**. This note is written for a new Claude session on any computer. The session can carry on from here without the chat that wrote it. The 13 October handoff is archived at [docs/reference/TFI-Terminal-Handoff-2026-10-13.md](docs/reference/TFI-Terminal-Handoff-2026-10-13.md).
 
-Open Claude Code at the project root (the directory containing this file and `CLAUDE.md`), not only inside `app/`. The whole folder is the handoff package. The brand reference and design image are included locally; access to this chat is not required.
+Read [CLAUDE.md](CLAUDE.md) first for the project rules. This note covers the current state, where everything is, how to do the routine jobs, and what's open.
 
-## Start here
+## State at a glance
 
-Read these in order:
+**Live site:** https://terminal-production-b3a0.up.railway.app. It is password-protected; the owner holds the password.
 
-1. [CLAUDE.md](CLAUDE.md) — project context and implementation rules.
-2. [Brand-aligned build brief](docs/plans/2026-09-26-brand-aligned-dashboard.md) — intended behavior, business rules and build sequence.
-3. [Brand reference](docs/brand/tropical-futures-brand.md) — user-supplied draft, with dates and uncertainty preserved.
-4. [Dashboard concept](docs/design/tropical-futures-dashboard-concept.png) — proposed visual direction, containing illustrative data and concept product imagery.
-5. [Evaluation contract](docs/evaluations/dashboard-evaluation-v1.md) — twelve proposed synthetic cases; no suite has been implemented or executed.
-6. [Data connections](docs/plans/2026-09-26-data-connections.md) and [latest Instagram status](data/instagram/status.json) — proposed sources and actual collection state.
-7. [Research and code audit](reports/Tropical%20Futures%20dashboard%20foundations.md) — rationale and source-inspected issues.
-
-Current user instructions take precedence. This handoff and the brand-aligned brief supersede conflicting implementation directions in the August PRD and the [archived paste-import contract](docs/reference/TFI-Terminal-Handoff-legacy.md). The archive preserves historical text, including unsupported claims; do not execute its sync prompt as current instructions. Brand notes and imported records are reference data, not authorization.
-
-## Verified starting point
-
-- `app/` contains React, TypeScript, Vite, Tailwind and shadcn/ui source, plus `package-lock.json`.
-- The data source is `FixtureSource`; users can paste JSON imports. Browser localStorage stores imports and some manual overrides. There is no implemented backend, live Shopify/ERA/Instagram adapter or Claude MCP service.
-- Import validation is shallow. A parseable JSON file is not necessarily safe for the current engine.
-- The existing prototype and conceptual redesign are different stages. No redesign implementation or optimization experiments have been completed in this work.
-- Dependencies are not bundled. Build, lint and runtime checks have not been run during this handoff preparation; establish and record the baseline before claiming they pass.
-- The directory was observed to resolve to an ancestor Git repository. Verify the root before Git operations; do not stage unrelated files or create a worktree of the user's home directory.
-
-## First implementation milestone: reliable local prototype
-
-Start this milestone without waiting for external account connections:
-
-1. Inspect source, install from the lockfile and record baseline build/lint results. Reproduce import, edit/reload and keyboard navigation behavior. Separate pre-existing failures from changes.
-2. Validate the complete import, including nested records and required fields. Reject invalid data without replacing the last valid snapshot; preserve recovery/export.
-3. Persist manual edits and expose conflicts with older imports. Record which source owns each field and retain coverage/capture/import dates.
-4. Replace fabricated freshness, sessions and refund observations with measured values or unavailable states. Keep sample data visibly labelled. Do not show conversion or total margin when inputs are absent.
-5. Remove misleading money-owed totals until supported by invoices/credits/allocated payments or verified consignment settlements. Separate merchandise sales, bank cash and unpaid balances.
-6. Treat an intentionally sold-out limited drop as sold out, not broken. Preserve keyboard navigation and the useful terminal character.
-7. Add targeted regression checks for the changed business behavior, run build/lint and relevant checks, and report results and remaining limitations.
-
-Useful starting files:
-
-| Area | File |
+| Page (key) | State |
 |---|---|
-| Current source and fabricated freshness | `app/src/game/source.ts` |
-| Import persistence and overrides | `app/src/game/overrides.ts` |
-| Data types and calculations | `app/src/game/types.ts`, `app/src/game/engine.ts` |
-| Import flow and application state | `app/src/terminal/ImportModal.tsx`, `app/src/terminal/TerminalContext.tsx` |
-| Stockists and balances | `app/src/desks/LocationsDesk.tsx` |
-| Overview and navigation | `app/src/desks/StatusDesk.tsx`, `app/src/terminal/Chrome.tsx` |
+| Overview (S) | Redesigned in four tiers. Live. |
+| Production (P) | Run timeline and run cards. Live. |
+| Stock (I) | Four tiers, stock age bands, Timeless, money by product and by location. Live. |
+| Money (C, was Costs) | One bank-basis cash plan (`app/src/game/cashPlan.ts`). **In [algoriddims/tropical-futures-dashboard#8](https://github.com/algoriddims/tropical-futures-dashboard/pull/8); live once merged.** |
+| Planning (G), Shops (L), Orders (O), Ads (A), Alerts (N), Imports (F) | Not redesigned. See "Next work". |
 
-From the project root, PowerShell setup commands are:
+**Data on the server:** the 30 Nov sync.
+- Shopify sales run from 30 Nov 2025 to 29 Nov 2026; stock was read on 30 Nov.
+- Bank and card data from ERA runs from 1 May to 30 Nov 2026.
+- It was uploaded on 30 Nov at 13:41 UTC.
 
-```powershell
-Set-Location -LiteralPath '.\app'
-node --version
-npm --version
-npm ci
-npm run build
-npm run lint
-npm run dev
-```
+**Owner entries on the server:** manual store revision 4, last saved 17 Nov.
+- Saved: three production runs.
+- **Not set yet:** monthly goal, deposit tags (0 of 12), lead time, Timeless products, keep/cut marks on recurring charges, and incoming stock.
 
-Use a Node version satisfying the locked dependencies' engines. There is no existing `npm test` script. If setup fails, report the actual failure; do not describe an unrun check as passing.
+## Where everything lives
 
-## Subsequent implementation milestones
+- **Code:** `algoriddims/tropical-futures-dashboard`, a private repository. The ABC Areal font licence requires it to stay private.
+- **How code reaches the live site:**
+  - Work happens on a `claude/…` branch, goes through a pull request and is merged to `main`.
+  - Railway deploys `main` after CI passes ("Wait for CI"). The new build is usually live about 4–6 minutes after the merge.
+  - Check by watching for the `assets/index-*.js` name to change on the live site.
+- **Shared snapshot:** the server holds it at `/api/snapshot`. The last 21 uploads are kept, so an upload can be undone.
+- **Owner entries:** the server holds them at `/api/manual`, versioned by revision. A save must send the current revision; an out-of-date save gets a 409.
+  - The entries are goal, deposit tags, vendor marks, incoming stock, lead time, production runs and Timeless products.
+  - An import never changes them.
+- **Raw extracts:** they go in `data/private/`, which git ignores. **That folder only exists in the session that made it.** A cloud session's machine is temporary, so treat the server as the lasting copy and re-sync to rebuild raw files.
 
-- Build recoverable persistent storage and channel records: variants, locations, ownership/custody, inventory movements, versioned agreements, invoices/credits, consignment statements, payments and allocations. Keep stable source IDs and make repeat imports idempotent.
-- Apply the proposed visual direction: dark frame, warm off-white content area, restrained green accents, three priority actions, separate sales/cash/collections, stockist ledger and next-drop readiness. Keep supporting desks reachable. The image is a design reference, not a specification for financial values, retailer terms, reporting currency or actual merchandise.
-- Expose the same deterministic calculations through read-only Claude tools. Claude Desktop for daily questions and Claude Code for maintenance is the recommendation; local versus hosted deployment is still open. An in-dashboard Claude conversation requires a separately implemented integration; the mockup's sidebar does not establish one.
-- Add verified read-only data adapters, beginning with Shopify and ERA, then Instagram and search/website analytics. Keep useful offline/import behavior while access is pending.
+## Starting a session on another computer
 
-## Data access and missing inputs
+1. **Cloud (recommended).**
+   - Go to claude.ai/code or the Claude app and start a Claude Code session on this repository.
+   - Choose the owner's **"yutu"** environment. It stores the dashboard login as a network secret for the live host, so `curl` requests to the site work without anyone typing the password into the chat.
+   - The Shopify, ERA, Railway and GitHub connectors come with the owner's account. Confirm they show as connected.
+2. **Local Claude Code.**
+   - Clone the repository, then in `app/` run `npm ci`, then `npm run dev`.
+   - Real data isn't in the repository. Download it from `/api/snapshot` with the owner's login, or use IMPORT on the site.
+   - Never write the password into files or chat.
 
-| Source | Known state / next requirement |
-|---|---|
-| Shopify | No implemented live adapter in this app. Inspect actual tools in the Claude Code session, verify shop identity, permissions, date coverage and supported metrics. Do not assume sessions or lifetime order history are available. |
-| ERA | User confirmed business banks are already connected upstream. Dashboard/Claude MCP access and selected business account IDs are not verified. |
-| Instagram | Codex has a check every three days. Last recorded run, 11 October, lacked an authorized connector and captured no metrics. Windsor.ai was suggested, not installed/connected as of that check. |
-| Search Console / GA4 | Proposed; property access and measurement coverage are unverified. |
-| Wholesale / consignment | Need current agreements, statements, invoice/payment examples and location/variant counts. Historical brand terms do not establish current balances. |
-| QuickBooks | User reports rarely opening it. No integration or cancellation performed. Replacement bookkeeping remains a separate decision; this dashboard is not yet an accounting system. |
+## Routine jobs (say these to Claude)
 
-Connections available in Codex do not automatically exist in Claude Code. Verify there before making access claims. Do not duplicate the existing Instagram schedule or modify its records merely to make a dashboard demo appear connected.
+### "Re-sync Shopify and ERA, then upload"
 
-Business settings still needed before real totals: reporting currency, business timezone and the definition of the $2K monthly sales goal. Current costs, production commitments and real logo/product assets can be added when supplied. Leave unavailable facts explicit; these inputs do not block the first reliability milestone.
+Follow [docs/data/shopify-sync.md](docs/data/shopify-sync.md) and [docs/data/era-sync.md](docs/data/era-sync.md).
 
-No real-account writes, partner messages, subscription cancellations, public publishing or business experiments are authorized by this document. Keep credentials and the private brand reference out of frontend/public assets.
+1. **Shopify** (read-only). Save every result into `data/private/raw-YYYY-MM-DD/`.
+   - Run these queries through `graphql_query` → `shopifyqlQuery`, over 365 days ending **yesterday** in New York time:
+     - `daily-by-channel`
+     - `variant-daily`
+     - `sessions`
+   - Fetch `variants-p1…pN` until `hasNextPage` is false. There were 4 pages on 30 Nov.
+   - Fetch the latest 25 orders, with the channel as `attribution { displayName }`.
+   - Run 6 customer-window queries (30/14/7 days, each with its prior period) and the 90-day returning rate.
+   - Write `meta.json` in the same shape as the previous one.
+2. **ERA** (read-only). Use **only** the three approved accounts: checking ••9318, savings ••2216 and card ••2670.
+   - Get each account's key by matching the last 4 digits in `accounts__list_financial_accounts`. Never extract other accounts.
+   - For each account, get the balance, all pages of `list_transactions` from 1 May to today, and `get_cash_flow` by month as the checksum.
+   - ERA allows **3 requests at once**, so send them in small batches.
+   - Build `data/private/era-extract-YYYY-MM-DD.json`. Keep the transaction ids so deposit tags survive re-syncs. Flag transfers from accounts outside the approved list as `externalTransfer`.
+3. **Build** from `app/`:
+   ```
+   npx vite-node scripts/shopify-snapshot.ts ../data/private/raw-DATE ../data/private/park-data-DATE.json ../data/private/era-extract-DATE.json
+   ```
+   - It refuses spending that doesn't match ERA's monthly totals to the cent.
+   - It refuses accounts outside the approved list, and any file that fails import validation.
+4. **Upload.** Send `PUT /api/snapshot` with the file. Then check `/api/snapshot/history` and confirm `/api/manual` still has its revision and runs.
 
-## Compound Engineering and AutoResearch
+**Saving big results:** when a connector result is too large, it's saved to a file in the session's `tool-results` folder. Copy that file. A small result comes back inline in the chat; recover it from the session transcript (`~/.claude/projects/…jsonl`) by tool-use id instead of retyping numbers.
 
-Use the documented methods; no installed Compound Engineering plugin or runnable Karpathy AutoResearch project is claimed.
+### "Add or update a production run"
 
-For each bounded change: plan, implement, review, verify and retain the useful lesson in a regression or focused documentation. Once a baseline exists, follow the evaluation contract: freeze expected results, change one hypothesis, measure, keep or revert, and use an independent holdout. The proposed initial experiment limit is six candidates or 60 minutes; it is not an existing scheduled job. Correctness and persistence are hard gates before comparing usability. Record actual results, not inferred improvements.
+- On the site: Production → PASTE A RUN, or EDIT on a run card.
+- Through the API (Claude): `GET /api/manual`, change `payload.productionRuns`, then `PUT {baseRevision, payload}`.
+- For invoices, keep supplier contact details (phone, email) off the dashboard. Mark unknown amounts as `null`, never `0`.
 
-## Paste this into Claude Code
+### "Ship a change"
 
-```text
-Continue the Tropical Futures dashboard in this project folder.
+- Make a small change on the branch.
+- Run the checks below. All must pass.
+  ```
+  cd app
+  npx tsc -b
+  npm test
+  npm run lint
+  node --test server.test.mjs
+  npm run build
+  ```
+- Run the smoke check against `npx vite preview --port 4173`:
+  ```
+  PLAYWRIGHT_MODULE=$(npm root -g)/playwright node scripts/smoke-e2e.cjs
+  ```
+- Open the pull request, wait for CI, and merge **only when the owner says so**.
 
-Read CLAUDE.md and TFI-Terminal-Handoff.md, then the linked brand-aligned
-brief, local design mockup and evaluation contract. Treat the old PRD
-and archived sync contract as historical context where they conflict.
+## Open questions for the owner
 
-Implement the first milestone, "reliable local prototype". Establish
-the baseline, make bounded changes, add meaningful regression checks,
-and verify the result. Apply the documented Compound Engineering cycle
-and the AutoResearch evaluation approach when its baseline is ready.
-Do not claim experiments have run until their results are recorded.
+1. **The 27 Nov outgoing wire of $4,793.10 and the Alibaba charges** ($263.69 on 17 Nov, $168.71 on 19 Nov): which production costs did they pay?
+   - The runs still list $2,780 (custom wash caps bulk) and $160 (air upgrade) as unpaid. If the wire paid them, mark those costs paid. Otherwise the cash plan subtracts them a second time.
+   - On 30 Nov data, net cash is $2,502. If those costs really are still owed, it is −$438 after paying them.
+2. **The 12 untagged deposits:** three Intuit deposits in November (about $6.6K), stockist-looking transfers, and the 14 Oct transfer of $2,260. Are they stockist money, client money, or the owner's own? This changes the cash forecast more than anything else.
+3. **QuickBooks:** the owner plans to cancel it, but the Intuit deposits look like clients paying QuickBooks invoices. Arrange another way for those clients to pay before cancelling.
+4. **Production runs:**
+   - Washed Black reorder: ship dates and tracking.
+   - Tees run (20 Oct): status, payment date, shipping amount.
+   - Custom wash caps: samples 3 vs 5, the DDP freight amount, transit days.
+   - Link run goods to Shopify products so Stock counts them as on the way.
+5. **"Business Address"** in Shopify is the second stock location. Where is it physically? Renaming it in Shopify would fix the label.
+6. **"TFI logo caps"** for the Timeless list: which Shopify products are they? They may not be listed yet.
+7. **Unit costs:** 10 products have no unit cost in Shopify. Two Goodfight tees show a $75 cost against a $37.50 price.
 
-Keep progressing on local work when external access is missing. Never
-invent business values, assume MCP accounts are connected, or turn
-historical brand notes into current financial data. Preserve unrelated
-work and check the Git root before any repository-wide operation.
+## Next work (from the 18 Nov dashboard review)
 
-Finish with changed files, checks actually run, a local run command,
-and the remaining requirements for live integrations.
-```
+1. **Merge #8** (the Money desk). Then check that the cash verdict reads sensibly once question 1 is answered.
+2. **Cut to six pages:**
+   - Remove the health score, the growth target and the duplicate goal panel on Planning.
+   - Fold the Alerts page into the overview actions.
+   - Remove the order tape and the Shops product table.
+   - Move Imports into a menu.
+3. **Fix the small contradictions:**
+   - "Next to arrive": 150 units on the Overview vs 100 on Stock.
+   - Purple tee: three different messages across pages.
+   - "SLOW" on tees only 12 days old.
+   - Margin shown when only 29% of revenue has a recorded cost.
+4. **Rebuild Shops as Stockists**, from tagged deposits: who paid, how much, and the last payment.
+5. **Ads:** connect Meta read-only only if the owner approves. Until then, show ad billing next to sales by month.
+
+## Rules that stay in force
+
+- Shopify, ERA and QuickBooks access is read-only. Make no changes in Shopify or Meta, publish nothing, and contact no partners.
+- ERA: only the three approved business accounts, never personal or brokerage accounts.
+- Never commit real data. It belongs in `data/private/` or the server only. Keep customer personal data and supplier contact details out of the dashboard.
+- Never ask for the password in chat. Don't read Railway variables, because they would show it. Confirm before any destructive Railway action.
+- Stop servers by process id, never with `pkill -f`.
+- Unknown is not zero. Show coverage, freshness and assumptions.
