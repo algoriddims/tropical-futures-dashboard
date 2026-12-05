@@ -1,6 +1,6 @@
 # Tropical Futures Terminal — current handoff
 
-Updated **30 November 2026**. This note is written for a new Claude session on any computer. The session can carry on from here without the chat that wrote it. The 13 October handoff is archived at [docs/reference/TFI-Terminal-Handoff-2026-10-13.md](docs/reference/TFI-Terminal-Handoff-2026-10-13.md).
+Updated **30 November 2026** (owner entries revised 16:03 UTC). This note is written for a new Claude session on any computer. The session can carry on from here without the chat that wrote it. The 13 October handoff is archived at [docs/reference/TFI-Terminal-Handoff-2026-10-13.md](docs/reference/TFI-Terminal-Handoff-2026-10-13.md).
 
 Read [CLAUDE.md](CLAUDE.md) first for the project rules. This note covers the current state, where everything is, how to do the routine jobs, and what's open.
 
@@ -21,9 +21,17 @@ Read [CLAUDE.md](CLAUDE.md) first for the project rules. This note covers the cu
 - Bank and card data from ERA runs from 1 May to 30 Nov 2026.
 - It was uploaded on 30 Nov at 13:41 UTC.
 
-**Owner entries on the server:** manual store revision 4, last saved 17 Nov.
-- Saved: three production runs.
-- **Not set yet:** monthly goal, deposit tags (0 of 12), lead time, Timeless products, keep/cut marks on recurring charges, and incoming stock.
+**Owner entries on the server:** manual store revision 18, saved 30 Nov.
+- **Production runs (4):** wash caps (16 Nov), Washed Black reorder (3 Nov), tees/ringers/socks (20 Oct), and Parallel Dimensions (invoice paid by the 27 Nov wire). The wash-cap balance ($2,780) and the air upgrade ($160) are still unpaid and have no due date.
+- **Deposit tags:** 11 of 12 are tagged.
+  - The three November Intuit deposits ($6,609.62) are tagged client money.
+  - The memo transfers and Sari-sari Zelles are tagged stockist money.
+  - The 14 Oct $2,260 transfer is untagged.
+- **Keep/cut marks:**
+  - Keep: Adobe, Klaviyo, Shopify, Google Workspace.
+  - Cut: QuickBooks (unsubscribing).
+  - Moved to the owner's personal card: Cursor, Google One, Anthropic. These are marked cut because they leave the business card.
+- **Not set yet:** monthly goal, lead time, Timeless products, incoming stock.
 
 ## Where everything lives
 
@@ -105,11 +113,11 @@ Follow [docs/data/shopify-sync.md](docs/data/shopify-sync.md) and [docs/data/era
 
 ## Open questions for the owner
 
-1. **The 27 Nov outgoing wire of $4,793.10 and the Alibaba charges** ($263.69 on 17 Nov, $168.71 on 19 Nov): which production costs did they pay?
-   - The runs still list $2,780 (custom wash caps bulk) and $160 (air upgrade) as unpaid. If the wire paid them, mark those costs paid. Otherwise the cash plan subtracts them a second time.
-   - On 30 Nov data, net cash is $2,502. If those costs really are still owed, it is −$438 after paying them.
-2. **The 12 untagged deposits:** three Intuit deposits in November (about $6.6K), stockist-looking transfers, and the 14 Oct transfer of $2,260. Are they stockist money, client money, or the owner's own? This changes the cash forecast more than anything else.
-3. **QuickBooks:** the owner plans to cancel it, but the Intuit deposits look like clients paying QuickBooks invoices. Arrange another way for those clients to pay before cancelling.
+1. **When is the $2,780 wash-cap balance due?** Undated costs are counted as due today, so the cash plan shows −$438 now.
+   - The real shortfall month depends on this date.
+   - Net cash on 30 Nov was $2,502.
+2. **The Alibaba charges** ($263.69 on 17 Nov, $168.71 on 19 Nov): which run do they belong to?
+3. **The 14 Oct $2,260 transfer:** this is the only untagged deposit left.
 4. **Production runs:**
    - Washed Black reorder: ship dates and tracking.
    - Tees run (20 Oct): status, payment date, shipping amount.
@@ -119,9 +127,28 @@ Follow [docs/data/shopify-sync.md](docs/data/shopify-sync.md) and [docs/data/era
 6. **"TFI logo caps"** for the Timeless list: which Shopify products are they? They may not be listed yet.
 7. **Unit costs:** 10 products have no unit cost in Shopify. Two Goodfight tees show a $75 cost against a $37.50 price.
 
+## Task: reconcile 2026 accounts and move off QuickBooks
+
+The owner asked for this on 30 Nov and is unsubscribing from QuickBooks now. Nothing has been done yet.
+
+1. **Before the subscription ends**, export from QuickBooks:
+   - the 2026 profit and loss, balance sheet and general ledger;
+   - all invoices and customers;
+   - the bank and card transaction register.
+
+   Keep the exports in `data/private/` or the owner's own storage, never in the repository.
+2. **Client payments:** the three November Intuit deposits ($6,609.62) were clients paying QuickBooks invoices. Choose another way to invoice and get paid before those clients need to pay again.
+3. **Reconcile 2026 (Jan–Dec):**
+   - Match bank and card transactions (ERA, business accounts only) to Shopify payouts, tagged deposits and production runs.
+   - List the unmatched items for the owner.
+   - Note: ERA data in the dashboard starts 1 May 2026, so January–April needs an earlier pull.
+4. **Decide where the books live from now on.** A separate "banking sheet" chat was proposed earlier; it should use the same definitions as `docs/data/era-sync.md` and `docs/data/cash-plan.md`.
+
 ## Next work (from the 18 Nov dashboard review)
 
-1. **Merge #8** (the Money desk). Then check that the cash verdict reads sensibly once question 1 is answered.
+1. **Money desk follow-ups:**
+   - The "Cash by" tile reads awkwardly when both numbers are negative ("−$3,821–−$33").
+   - Fix the intermittent server test: `savedAt` should be strictly increasing (see the comment on #8).
 2. **Cut to six pages:**
    - Remove the health score, the growth target and the duplicate goal panel on Planning.
    - Fold the Alerts page into the overview actions.
