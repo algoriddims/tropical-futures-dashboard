@@ -18,6 +18,8 @@ The one cash forecast, in `app/src/game/cashPlan.ts` (tests in `app/src/game/__t
   - **Running costs:** the average bank + card spending in the basis months, without the PRODUCTION category. If the owner has entered any recurring cost lines, those are used instead.
   - **Production:** each unpaid production-run cost is taken out in its due month. Undated or overdue costs are taken out now. One-off cost lines are also taken out now.
   - Production the owner hasn't recorded as a run is not in the forecast.
+- **Money owed to you** (`expectedReceipts`, owner entries): each open receipt with an expected date on or after the balance date is added, in all three cases, in the month it should reach the business account. A receipt with no date, a date that has passed, or marked received is not counted; the desk lists those as "not counted" and asks for a date. Amounts are in dollars; convert foreign-currency invoices when entering them.
+- **Costs paid personally** (`personalCosts`, owner entries by month and kind): business costs paid from the owner's own accounts. They never touch the business bank, so the forecast **leaves them out**. The typical month shows their average over the same basis months (hatched rows, "not in the outlook") so running costs aren't understated. The source is the company accounts workbook's "Outside the bank feed" tab.
 - Arriving stock isn't turned into extra sales. The sales cases already say how much comes in.
 
 ## Verdict (`cashVerdict`)

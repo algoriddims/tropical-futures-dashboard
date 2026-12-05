@@ -16,6 +16,8 @@ import { ActionList } from '../analytics/ActionList';
 import { Fold } from '../overview/OverviewCharts';
 import { DepositTagging, RecurringCharges } from './MoneyPanels';
 import { CostLines } from '../CostsDesk';
+import { PersonalCostsEditor, ReceiptsEditor } from './MoneyEntries';
+import { PERSONAL_KIND_LABEL } from './labels';
 
 const KIND_LABEL: Record<SpendKind, string> = {
   ADS: 'Ads (Meta billing)', SOFTWARE: 'Software & subscriptions', SHIPPING: 'Shipping & customs', OTHER: 'Other',
@@ -94,8 +96,19 @@ export default function MoneyDesk({ plan }: { plan: CashPlan }) {
       actions: [`${money(total * 12)} a year in total`],
     });
   }
+  if (plan.receiptsNotCounted.length) {
+    const xs = plan.receiptsNotCounted;
+    const total = xs.reduce((n, x) => n + x.amount, 0);
+    actions.push({
+      id: 'receipts-dates', severity: 2, title: `Set expected dates for ${money(total)} owed to you`,
+      affected: 'Money in', numbers: xs.map((x) => `${x.from}: ${x.what}, ${money(x.amount, { cents: true })} — ${x.reason === 'NO_DATE' ? 'no date' : `was expected ${x.expected}`}`),
+      rule: 'Money owed to you counts in the cash outlook only with an expected date that hasn\'t passed. Without one it is left out — the cautious choice.',
+      drill: { desk: 'c', label: 'Money' }, evidence: 'sufficient', atRisk: Math.round(total * 100),
+      actions: ['Add the date it should reach the business account, or mark it received'],
+    });
+  }
   actions.sort((a, b) => b.atRisk - a.atRisk);
-  const side = (e: Exception) => e.id === 'review-recurring' ? `${money(e.atRisk / 100)} A YEAR` : e.id === 'undated-production' ? `${money(e.atRisk / 100)} OWED` : `${money(e.atRisk / 100)} NOT COUNTED`;
+  const side = (e: Exception) => e.id === 'receipts-dates' ? `${money(e.atRisk / 100)} NOT COUNTED YET` : e.id === 'review-recurring' ? `${money(e.atRisk / 100)} A YEAR` : e.id === 'undated-production' ? `${money(e.atRisk / 100)} OWED` : `${money(e.atRisk / 100)} NOT COUNTED`;
 
   return (
     <div className="h-full overflow-y-auto p-2 space-y-3">
@@ -125,13 +138,14 @@ export default function MoneyDesk({ plan }: { plan: CashPlan }) {
           <Tile label="MONEY OUT · A TYPICAL MONTH" sub={<>
             {plan.moneyOut.source === 'COST_LINES' ? 'YOUR COST LINES' : `RUNNING COSTS, ${basis} AVERAGE`} · PRODUCTION PLANNED FROM YOUR RUNS
             {plan.moneyOut.source === 'ACTUAL' && plan.moneyOut.byKind.length > 0 && <span className="block">{plan.moneyOut.byKind.slice(0, 3).map((k) => `${KIND_LABEL[k.kind].split(' ')[0].toUpperCase()} ${money(k.monthly)}`).join(' · ')}</span>}
+            {plan.personal.monthly > 0 && <span className="block tier-amber">+{money(plan.personal.monthly)}/MO YOU PAID PERSONALLY — NOT IN THE OUTLOOK</span>}
           </>}>
             <Big>{money(plan.moneyOut.monthly)}</Big>
           </Tile>
           <Tile label={`CASH BY ${ymLabel(plan.months[last])}`} sub={<>
             <span className={TONE[v.tone]}>{money(low.closing[last])}</span> AT PAYOUTS ONLY · <span className="text-[var(--vhs-white)]">{money(high.closing[last])}</span> AT THE LAST 30 DAYS' PACE
           </>}>
-            <Big tone={low.closing[last] < 0 ? 'tier-red' : ''}>{money(low.closing[last])}–{money(high.closing[last])}</Big>
+            <Big tone={low.closing[last] < 0 ? 'tier-red' : ''}>{money(low.closing[last])} <span className="text-xl dim">to</span> {money(high.closing[last])}</Big>
           </Tile>
         </div>
       </section>
@@ -167,6 +181,8 @@ export default function MoneyDesk({ plan }: { plan: CashPlan }) {
           </div>
         </Fold>
         {waiting.length === 0 && <Fold id="money-tags" title="DEPOSITS AND THEIR TAGS"><DepositTagging /></Fold>}
+        <Fold id="money-owed" title={`MONEY OWED TO YOU — ${(data.expectedReceipts ?? []).filter((r) => !r.received).length} OPEN`}><ReceiptsEditor /></Fold>
+        <Fold id="money-personal" title="COSTS YOU PAID PERSONALLY — BY MONTH"><PersonalCostsEditor /></Fold>
         <Fold id="money-lines" title="YOUR OWN COST LINES (OPTIONAL)"><CostLines /></Fold>
         <Fold id="money-how" title="HOW THE FORECAST WORKS">
           <div className="window"><div className="window-body space-y-1 text-[0.8rem]">
@@ -198,6 +214,7 @@ function OutlookChart({ plan, sameMid }: { plan: CashPlan; sameMid: boolean }) {
   const ticks: number[] = [];
   for (let t = Math.ceil(min / step) * step; t <= max; t += step) ticks.push(t);
   const dueBy = plan.months.map((_, i) => plan.due.filter((d) => d.index === i).reduce((s, d) => s + d.amount, 0));
+  const inBy = plan.months.map((_, i) => plan.receipts.filter((r) => r.index === i).reduce((s, r) => s + r.amount, 0));
   const lowPts = pts(plan.scenarios[0]);
   const highPts = pts(plan.scenarios[2]);
   const band = [...highPts.map((v, i) => `${x(i)},${y(v)}`), ...lowPts.map((v, i) => `${x(i)},${y(v)}`).reverse()].join(' ');
@@ -213,11 +230,18 @@ function OutlookChart({ plan, sameMid }: { plan: CashPlan; sameMid: boolean }) {
             </span>
           ))}
           <span className="inline-flex items-center gap-1"><svg width="10" height="10" aria-hidden><path d="M1 1 L9 1 L5 9 Z" fill="var(--critical)" /></svg>PRODUCTION PAYMENT</span>
+          {plan.receipts.length > 0 && <span className="inline-flex items-center gap-1"><svg width="10" height="10" aria-hidden><path d="M1 9 L9 9 L5 1 Z" fill="var(--good)" /></svg>MONEY OWED TO YOU</span>}
         </span>
         <span className="block mt-1">
-          EVERY LINE TAKES OUT {money(plan.moneyOut.monthly)}/MO OF RUNNING COSTS AND THE PRODUCTION STILL OWED. THE SHADED AREA IS THE RANGE BETWEEN PAYOUTS ONLY AND THE RECENT SALES PACE.
+          EVERY LINE TAKES OUT {money(plan.moneyOut.monthly)}/MO OF RUNNING COSTS AND THE PRODUCTION STILL OWED, AND ADDS MONEY OWED TO YOU ON ITS DATE. COSTS YOU PAY PERSONALLY ARE NOT IN IT. THE SHADED AREA IS THE RANGE BETWEEN PAYOUTS ONLY AND THE RECENT SALES PACE.
           {sameMid && ' TAGGED STOCKIST AND CLIENT MONEY WOULD ADD A THIRD LINE — NONE IS TAGGED YET.'}
         </span>
+        {(plan.receipts.length > 0 || plan.receiptsNotCounted.length > 0) && (
+          <span className="block mt-1">
+            MONEY OWED TO YOU: {plan.receipts.map((r) => `${r.from.toUpperCase()} +${money(r.amount)} (${ymLabel(plan.months[r.index])})`).join(' · ')}
+            {plan.receiptsNotCounted.length > 0 && `${plan.receipts.length ? ' · ' : ''}NOT COUNTED: ${plan.receiptsNotCounted.map((r) => `${r.from.toUpperCase()} ${money(r.amount)} (${r.reason === 'NO_DATE' ? 'NO DATE' : 'DATE PASSED'})`).join(' · ')}`}
+          </span>
+        )}
         {plan.due.length > 0 && (
           <span className="block mt-1">
             PRODUCTION STILL OWED: {[...new Set(plan.due.map((d) => d.run))].map((run) => {
@@ -247,6 +271,12 @@ function OutlookChart({ plan, sameMid }: { plan: CashPlan; sameMid: boolean }) {
               <line x1={x(i + 1)} x2={x(i + 1)} y1={TOP + 6} y2={BOTTOM} stroke="var(--critical)" strokeDasharray="2 3" opacity="0.6" />
             </g>
           ))}
+          {inBy.map((amt, i) => amt > 0 && (
+            <g key={`in-${i}`}>
+              <path d={`M${x(i + 1) - 5} ${BOTTOM + 14} L${x(i + 1) + 5} ${BOTTOM + 14} L${x(i + 1)} ${BOTTOM + 6} Z`} fill="var(--good)" />
+              <text x={x(i + 1)} y={TOP + 14} fontSize="10" textAnchor="middle" fill="var(--good)">+{money(amt)} OWED TO YOU</text>
+            </g>
+          ))}
           {series.map((s) => {
             const p = pts(s);
             return (
@@ -268,6 +298,7 @@ function OutlookChart({ plan, sameMid }: { plan: CashPlan; sameMid: boolean }) {
               <th scope="col" className="px-2 py-1 font-normal">Month</th>
               {series.map((s) => <th key={s.key} scope="col" className="px-2 py-1 text-right font-normal">{s.label}</th>)}
               <th scope="col" className="px-2 py-1 text-right font-normal">Production paid</th>
+              <th scope="col" className="px-2 py-1 text-right font-normal">Owed to you in</th>
             </tr></thead>
             <tbody>
               {plan.months.map((m, i) => (
@@ -275,6 +306,7 @@ function OutlookChart({ plan, sameMid }: { plan: CashPlan; sameMid: boolean }) {
                   <th scope="row" className="px-2 py-1 text-left font-normal">{ymLabel(m)}{i === 0 ? ' (rest)' : ''}</th>
                   {series.map((s) => <td key={s.key} className={`px-2 py-1 text-right ${s.closing[i] < 0 ? 'tier-red' : ''}`}>{money(s.closing[i])}</td>)}
                   <td className="px-2 py-1 text-right">{dueBy[i] ? `−${money(dueBy[i])}` : '—'}</td>
+                  <td className="px-2 py-1 text-right">{inBy[i] ? `+${money(inBy[i])}` : '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -297,12 +329,13 @@ function TypicalMonth({ plan, basis }: { plan: CashPlan; basis: string }) {
     ? [...plan.moneyOut.byKind.map((k) => ({ label: KIND_LABEL[k.kind], value: k.monthly, kind: 'out' as const })),
       ...(plan.moneyOut.productionAvg > 0 ? [{ label: 'Production (planned from runs instead)', value: plan.moneyOut.productionAvg, kind: 'excluded' as const }] : [])]
     : [{ label: 'Your recurring cost lines', value: plan.moneyOut.monthly, kind: 'out' as const }];
-  const max = Math.max(...ins.map((r) => r.value), ...outs.map((r) => r.value), 1);
-  const fill = { in: 'var(--phase-1)', untagged: 'repeating-linear-gradient(135deg, var(--phase-1) 0 2px, color-mix(in srgb, var(--phase-1) 16%, transparent) 2px 6px)', out: 'var(--phase-2)', excluded: 'var(--vhs-dim)' };
+  const personal = plan.personal.byKind.map((k) => ({ label: `${PERSONAL_KIND_LABEL[k.kind]} (paid personally)`, value: k.monthly, kind: 'personal' as const }));
+  const max = Math.max(...ins.map((r) => r.value), ...outs.map((r) => r.value), ...personal.map((r) => r.value), 1);
+  const fill = { personal: 'repeating-linear-gradient(135deg, var(--phase-2) 0 2px, color-mix(in srgb, var(--phase-2) 16%, transparent) 2px 6px)', in: 'var(--phase-1)', untagged: 'repeating-linear-gradient(135deg, var(--phase-1) 0 2px, color-mix(in srgb, var(--phase-1) 16%, transparent) 2px 6px)', out: 'var(--phase-2)', excluded: 'var(--vhs-dim)' };
   const net = plan.moneyIn.payouts + plan.moneyIn.tagged - plan.moneyOut.monthly;
   const Row = ({ r }: { r: { label: string; value: number; kind: keyof typeof fill } }) => (
     <li className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)_4.5rem] items-center gap-3 text-[0.8rem]">
-      <span className={`truncate ${r.kind === 'excluded' || r.kind === 'untagged' ? 'dim' : ''}`} title={r.label}>{r.label}</span>
+      <span className={`truncate ${r.kind === 'excluded' || r.kind === 'untagged' || r.kind === 'personal' ? 'dim' : ''}`} title={r.label}>{r.label}</span>
       <span className="block h-3 w-full" aria-hidden>
         <span className="block h-full rounded-sm" style={{ width: `${Math.max(1.5, (r.value / max) * 100)}%`, background: fill[r.kind], opacity: r.kind === 'excluded' ? 0.45 : 1 }} />
       </span>
@@ -310,13 +343,22 @@ function TypicalMonth({ plan, basis }: { plan: CashPlan; basis: string }) {
     </li>
   );
   return (
-    <Card title={`A TYPICAL MONTH · ${basis} AVERAGE`} head={<span className={net < 0 ? 'tier-red' : 'tier-green'}>{money(net, { signed: true })}/MO COUNTED</span>} note={
+    <Card title={`A TYPICAL MONTH · ${basis} AVERAGE`} head={<span>
+      <span className={net < 0 ? 'tier-red' : 'tier-green'}>{money(net, { signed: true })}/MO FROM THE BUSINESS ACCOUNTS</span>
+      {plan.personal.monthly > 0 && <span className="tier-red"> · {money(net - plan.personal.monthly, { signed: true })}/MO COUNTING WHAT YOU PAY PERSONALLY</span>}
+    </span>} note={
       `IN IS MONEY THAT REACHED THE BANK; OUT IS BANK + CARD SPENDING WHEN CHARGED. ADS ARE BILLING DATES, NOT WHEN THEY RAN. PRODUCTION IS SHOWN FOR SCALE ONLY — THE FORECAST TAKES IT FROM YOUR RUNS.`
     }>
       <h4 className="stat-label">IN</h4>
       <ul className="mt-1 space-y-1.5" aria-label="Money in, typical month">{ins.map((r) => <Row key={r.label} r={r} />)}</ul>
       <h4 className="stat-label mt-3">OUT</h4>
       <ul className="mt-1 space-y-1.5" aria-label="Money out, typical month">{outs.map((r) => <Row key={r.label} r={r} />)}</ul>
+      {personal.length > 0 && (
+        <>
+          <h4 className="stat-label mt-3">PAID FROM YOUR OWN ACCOUNTS (NOT IN THE OUTLOOK)</h4>
+          <ul className="mt-1 space-y-1.5" aria-label="Costs paid personally, typical month">{personal.map((r) => <Row key={r.label} r={r} />)}</ul>
+        </>
+      )}
     </Card>
   );
 }

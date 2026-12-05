@@ -304,6 +304,21 @@ const bank = {
   check('money desk reads in four tiers with one cash answer', t.includes('1 · WHERE CASH STANDS') && t.includes('CASH OUTLOOK') && t.includes('A TYPICAL MONTH') && /AT PAYOUTS ONLY|CASH HOLDS FOR/.test(t) && !/RUNWAY \d|SELF-FUNDING/.test(t));
   await page.keyboard.press('n'); await page.waitForTimeout(200);
   check('alerts give the same cash answer, not runway = cash ÷ burn', !/RUNWAY \d|SELF-FUNDING/.test(await body()));
+  // money owed to you and costs paid personally (owner entries on the Money desk)
+  await page.keyboard.press('c'); await page.waitForTimeout(200); await openFolds();
+  const rcv = page.locator('section[aria-labelledby="rcv-h"]');
+  await rcv.locator('input').nth(0).fill('SMOKE STOCKIST');
+  await rcv.locator('input').nth(1).fill('Consignment payout');
+  await rcv.locator('input[type="number"]').fill('250');
+  await rcv.locator('form input[type="date"]').fill(shift(nyToday, 20));
+  await rcv.locator('button:text-is("ADD")').click(); await page.waitForTimeout(200);
+  const pc = page.locator('section[aria-labelledby="pc-h"]');
+  await pc.locator('input[type="month"]').fill(monthsBack(1));
+  await pc.locator('input[type="number"]').fill('300');
+  await pc.locator('button:text-is("ADD")').click(); await page.waitForTimeout(250);
+  t = await body();
+  check('money owed to you is counted on its date in the cash outlook', /MONEY OWED TO YOU: SMOKE STOCKIST \+\$250/.test(t));
+  check('costs paid personally show beside running costs, not in the outlook', t.includes('+$100/MO YOU PAID PERSONALLY') && t.includes('PAID FROM YOUR OWN ACCOUNTS'));
   await page.reload(); await page.waitForSelector('text=1 · WHERE YOU STAND'); await openFolds();
   await page.keyboard.press('p'); await page.waitForTimeout(200);
   check('runs survive a reload', (await page.locator('section[aria-label="Production run SMOKE CAP RUN"]').innerText()).toUpperCase().includes('NEXT: SAMPLES APPROVED'));

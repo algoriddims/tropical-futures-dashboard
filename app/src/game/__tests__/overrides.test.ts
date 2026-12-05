@@ -141,6 +141,8 @@ describe('owner decisions about synced records', () => {
     incomingStock: [{ id: 'in-1', productId: 'P1', variantId: null, units: 40, expectedDate: '2026-11-20' }],
     leadTimeWeeks: 8,
     timelessProducts: ['P1'],
+    personalCosts: [{ id: 'pc-1', month: '2026-11', kind: 'LABOR' as const, amount: 800, note: 'Assistant' }],
+    expectedReceipts: [{ id: 'rc-1', from: 'A stockist', what: 'Consignment payout', amount: 650, expected: '2027-01-04', received: false }],
   };
 
   it('are applied from the manual store and round-trip through extractManual', () => {
@@ -158,6 +160,17 @@ describe('owner decisions about synced records', () => {
     expect(d.incomingStock).toEqual([]);
     expect(d.leadTimeWeeks).toBeNull();
     expect(d.timelessProducts).toEqual([]);
+    expect(d.personalCosts).toEqual([]);
+    expect(d.expectedReceipts).toEqual([]);
+  });
+
+  it('drops malformed personal costs and receipts instead of guessing', () => {
+    const d = applyManual(clone(fixtureData), {
+      personalCosts: [{ id: 'a', month: '2026-11', kind: 'LABOR', amount: 800 }, { id: 'b', month: 'Nov', kind: 'LABOR', amount: 800 }, { id: 'c', month: '2026-11', kind: 'LABOR', amount: -5 }] as never,
+      expectedReceipts: [{ id: 'r', from: 'X', what: 'Y', amount: 10, expected: null, received: false }, { id: 's', from: 'X', what: 'Y', amount: 10, expected: '4 Jan', received: false }] as never,
+    });
+    expect(d.personalCosts!.map((x) => x.id)).toEqual(['a']);
+    expect(d.expectedReceipts!.map((x) => x.id)).toEqual(['r']);
   });
 
   it('keeps only product ids in the Timeless list', () => {

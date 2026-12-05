@@ -122,3 +122,36 @@ describe('one cash answer across the dashboard', () => {
     expect(insights.some((t) => t.includes('SELF-FUNDING'))).toBe(false);
   });
 });
+
+describe('money owed to you and costs paid personally', () => {
+  it('counts a dated receipt in its month in every case, and leaves out undated, overdue and received ones', () => {
+    const d = data({ expectedReceipts: [
+      { id: 'jan', from: 'Stockist', what: 'Payout', amount: 650, expected: '2027-01-04', received: false },
+      { id: 'nodate', from: 'Stockist', what: 'Wise transfer', amount: 900, expected: null, received: false },
+      { id: 'late', from: 'Client', what: 'Invoice', amount: 300, expected: '2026-11-01', received: false },
+      { id: 'done', from: 'Client', what: 'Paid', amount: 500, expected: '2026-12-01', received: true },
+    ] });
+    const p = cashPlan(d)!;
+    expect(p.receipts).toEqual([{ index: 2, amount: 650, from: 'Stockist', what: 'Payout', expected: '2027-01-04' }]);
+    expect(p.receiptsNotCounted.map((x) => [x.id, x.reason])).toEqual([['nodate', 'NO_DATE'], ['late', 'OVERDUE']]);
+    const base = cashPlan(data())!;
+    for (let k = 0; k < 3; k++) {
+      expect(p.scenarios[k].closing[1]).toBeCloseTo(base.scenarios[k].closing[1], 6);       // nothing before January
+      expect(p.scenarios[k].closing[2] - base.scenarios[k].closing[2]).toBeCloseTo(650, 6); // +650 from January on
+      expect(p.scenarios[k].closing[6] - base.scenarios[k].closing[6]).toBeCloseTo(650, 6);
+    }
+  });
+
+  it('averages costs paid personally over the basis months and never takes them from cash', () => {
+    const d = data({ personalCosts: [
+      { id: 'a', month: '2026-08', kind: 'LABOR', amount: 800 },
+      { id: 'b', month: '2026-09', kind: 'LABOR', amount: 800 },
+      { id: 'c', month: '2026-10', kind: 'LABOR', amount: 800 },
+      { id: 'd', month: '2026-10', kind: 'PRODUCTION', amount: 600 },
+      { id: 'e', month: '2026-11', kind: 'LABOR', amount: 800 },   // outside Aug–Oct: not in the average
+    ] });
+    const p = cashPlan(d)!;
+    expect(p.personal).toEqual({ monthly: 1000, byKind: [{ kind: 'LABOR', monthly: 800 }, { kind: 'PRODUCTION', monthly: 200 }], months: 3 });
+    expect(p.scenarios.map((s) => s.closing)).toEqual(cashPlan(data())!.scenarios.map((s) => s.closing));
+  });
+});
