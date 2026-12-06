@@ -4,9 +4,10 @@
 //   MANUAL (terminal)  bankBalance, costs, growthTargetPct, wholesalePct,
 //                      nextDrop, annualBudget, monthlySalesGoal, depositTags,
 //                      vendorMarks, incomingStock, leadTimeWeeks,
-//                      productionRuns, timelessProducts — entered by hand, saved on the server
+//                      productionRuns, timelessProducts, personalCosts,
+//                      expectedReceipts — entered by hand, saved on the server
 //                      (browser storage is a cache), re-applied over every
-//                      import. The last six come only from the manual store:
+//                      import. The last eight come only from the manual store:
 //                      an import can't set them.
 //   SYNC (import)      everything else — products, pipeline, channels, orders,
 //                      campaigns, days, quests, rates, meta. Replaced whole by
@@ -18,7 +19,7 @@
 //                      value moved, the edit is flagged as a conflict for the
 //                      user to resolve.
 
-import type { CostItem, DepositTag, ParkData, VendorMark } from './types';
+import type { CostItem, DepositTag, ExpectedReceipt, ParkData, PersonalCost, VendorMark } from './types';
 import type { IncomingStock } from '../analytics/types';
 import type { ProductionRun } from './production';
 import { storedRuns } from './production';
@@ -26,7 +27,7 @@ import { syncedCash } from './engine';
 import { validateParkData } from './validate';
 
 export const FIELD_OWNERSHIP = {
-  manual: ['bankBalance', 'costs', 'growthTargetPct', 'wholesalePct', 'nextDrop', 'annualBudget', 'monthlySalesGoal', 'depositTags', 'vendorMarks', 'incomingStock', 'leadTimeWeeks', 'productionRuns', 'timelessProducts'],
+  manual: ['bankBalance', 'costs', 'growthTargetPct', 'wholesalePct', 'nextDrop', 'annualBudget', 'monthlySalesGoal', 'depositTags', 'vendorMarks', 'incomingStock', 'leadTimeWeeks', 'productionRuns', 'timelessProducts', 'personalCosts', 'expectedReceipts'],
   syncWithOverride: ['channels[].stock[].allocated', 'channels[].stock[].sold'],
 } as const;
 
@@ -62,10 +63,25 @@ export interface ManualSlices {
   productionRuns: ProductionRun[];
   /** Product ids marked Timeless: they never age into the sample-sale band. */
   timelessProducts: string[];
+  personalCosts: PersonalCost[];
+  expectedReceipts: ExpectedReceipt[];
   shelfEdits: ShelfEdit[];
 }
 
 const KEY = 'tfi-manual-v1';
+
+const KINDS = ['PRODUCTION', 'LABOR', 'SHIPPING', 'OTHER'];
+const money = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n > 0;
+const str = (s: unknown, max = 200) => typeof s === 'string' && s.length <= max;
+export function validPersonalCost(x: unknown): x is PersonalCost {
+  const c = x as PersonalCost;
+  return !!c && str(c.id, 60) && typeof c.month === 'string' && /^\d{4}-\d{2}$/.test(c.month) && KINDS.includes(c.kind) && money(c.amount) && (c.note === undefined || str(c.note));
+}
+export function validReceipt(x: unknown): x is ExpectedReceipt {
+  const r = x as ExpectedReceipt;
+  return !!r && str(r.id, 60) && str(r.from, 120) && str(r.what) && money(r.amount) && typeof r.received === 'boolean'
+    && (r.expected === null || (typeof r.expected === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.expected))) && (r.note === undefined || str(r.note));
+}
 
 export function loadManual(): Partial<ManualSlices> {
   try {
@@ -97,6 +113,9 @@ export function applyManual(base: ParkData, m: Partial<ManualSlices>): ParkData 
     // malformed runs (an old or hand-edited store) are left out rather than half-rendered
     productionRuns: storedRuns(m.productionRuns).runs,
     timelessProducts: Array.isArray(m.timelessProducts) ? [...new Set(m.timelessProducts.filter((x): x is string => typeof x === 'string'))] : [],
+    // malformed entries (an old or hand-edited store) are left out rather than guessed at
+    personalCosts: Array.isArray(m.personalCosts) ? m.personalCosts.filter(validPersonalCost) : [],
+    expectedReceipts: Array.isArray(m.expectedReceipts) ? m.expectedReceipts.filter(validReceipt) : [],
   };
 }
 
@@ -121,6 +140,8 @@ export function extractManual(d: ParkData): Partial<Omit<ManualSlices, 'shelfEdi
     leadTimeWeeks: d.leadTimeWeeks ?? null,
     productionRuns: d.productionRuns ?? [],
     timelessProducts: d.timelessProducts ?? [],
+    personalCosts: d.personalCosts ?? [],
+    expectedReceipts: d.expectedReceipts ?? [],
   };
 }
 

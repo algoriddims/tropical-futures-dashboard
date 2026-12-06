@@ -177,6 +177,24 @@ export interface VendorSpend {
 
 export type VendorMark = 'KEEP' | 'CUT';
 
+/** Kinds of business cost the owner paid from personal accounts. */
+export type PersonalCostKind = 'PRODUCTION' | 'LABOR' | 'SHIPPING' | 'OTHER';
+
+/**
+ * Business costs paid from the owner's personal accounts in one month, by
+ * kind (dollars, > 0). They never touch the business bank, so the cash plan
+ * leaves them out; the Money desk shows them so running costs aren't
+ * understated. Owner-entered (from the company accounts workbook).
+ */
+export interface PersonalCost { id: string; month: string; kind: PersonalCostKind; amount: number; note?: string }
+
+/**
+ * Money owed to the business (an invoice, a stockist payout), in dollars,
+ * with the date it is expected in the business accounts. Undated or overdue
+ * receipts are not counted in the cash plan; received ones drop out.
+ */
+export interface ExpectedReceipt { id: string; from: string; what: string; amount: number; expected: string | null; received: boolean; note?: string }
+
 // When the data in a snapshot is FROM, as opposed to when it was imported.
 // All ISO 8601. Every field is optional because older syncs never sent it —
 // a missing date renders as "unknown", never as "just now".
@@ -224,6 +242,10 @@ export interface ParkData {
   productionRuns?: ProductionRun[];
   /** Manual: Shopify product ids the owner marked Timeless (re-released designs that don't age). */
   timelessProducts?: string[];
+  /** Manual: business costs the owner paid personally, by month and kind. */
+  personalCosts?: PersonalCost[];
+  /** Manual: money owed to the business, with when it is expected. */
+  expectedReceipts?: ExpectedReceipt[];
   /** Normalized Shopify analytics records (variant grain, minor units) — see src/analytics/types.ts. */
   analytics?: AnalyticsSnapshot;
   grossMargin: number;

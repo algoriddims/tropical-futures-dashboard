@@ -16,7 +16,7 @@
 //
 // Pure functions. Dollars in, dollars out.
 
-import type { CashMonth, ParkData, SpendKind } from './types';
+import type { CashMonth, ParkData, PersonalCostKind, SpendKind } from './types';
 import { cardOwed, monthSpend, netCash, oneOffCosts, trailing30dRevenue, monthlyBurn, burnSource } from './engine';
 import { runCashDue } from './production';
 import { taggedDeposits } from './moneyIn';
@@ -36,6 +36,11 @@ export interface Scenario {
 }
 
 export interface DueItem { index: number; amount: number; text: string; run: string; dated: boolean }
+
+/** Money owed to the business, counted in the month it is expected. */
+export interface ReceiptItem { index: number; amount: number; from: string; what: string; expected: string }
+/** Open receipts the plan leaves out: no date, or a date that has passed. */
+export interface ReceiptNotCounted { id: string; amount: number; from: string; what: string; reason: 'NO_DATE' | 'OVERDUE'; expected: string | null }
 
 export interface CashPlan {
   /** Net cash (bank − card) at the balance date. */
@@ -63,6 +68,14 @@ export interface CashPlan {
     productionAvg: number;      // production spending in the basis months, monthly average — left out, planned from runs
   };
   due: DueItem[];
+  /** Money owed to the business with a date on or after the balance date, in every case. */
+  receipts: ReceiptItem[];
+  receiptsNotCounted: ReceiptNotCounted[];
+  /**
+   * Business costs the owner paid personally (never in the business accounts,
+   * so never in the forecast): monthly average over the basis months, by kind.
+   */
+  personal: { monthly: number; byKind: { kind: PersonalCostKind; monthly: number }[]; months: number };
   scenarios: Scenario[];
 }
 
@@ -132,13 +145,34 @@ export function cashPlan(d: ParkData, months = 6, today?: string): CashPlan | nu
   const oneOff = oneOffCosts(d);
   if (oneOff > 0) due.push({ index: 0, amount: oneOff, text: 'One-off cost lines', run: 'One-off cost lines', dated: false });
 
+  // money owed to the business: counted only with a date that hasn't passed (cautious — the opposite of costs)
+  const receipts: ReceiptItem[] = [];
+  const receiptsNotCounted: ReceiptNotCounted[] = [];
+  for (const r of d.expectedReceipts ?? []) {
+    if (r.received || !(r.amount > 0)) continue;
+    if (!r.expected) { receiptsNotCounted.push({ id: r.id, amount: r.amount, from: r.from, what: r.what, reason: 'NO_DATE', expected: null }); continue; }
+    if (r.expected < asOf) { receiptsNotCounted.push({ id: r.id, amount: r.amount, from: r.from, what: r.what, reason: 'OVERDUE', expected: r.expected }); continue; }
+    const index = ymDiff(startYm, r.expected.slice(0, 7));
+    if (index <= months) receipts.push({ index, amount: r.amount, from: r.from, what: r.what, expected: r.expected });
+  }
+
+  // costs paid personally, averaged over the same basis months (shown, never subtracted)
+  const pc = (d.personalCosts ?? []).filter((x) => basisMonths.includes(x.month));
+  const KINDS: PersonalCostKind[] = ['LABOR', 'PRODUCTION', 'SHIPPING', 'OTHER'];
+  const personal = {
+    monthly: round2(pc.reduce((s2, x) => s2 + x.amount, 0) / basis.length),
+    byKind: KINDS.map((kind) => ({ kind, monthly: round2(pc.filter((x) => x.kind === kind).reduce((s2, x) => s2 + x.amount, 0) / basis.length) })).filter((x) => x.monthly > 0),
+    months: basis.length,
+  };
+
   const monthsYm = Array.from({ length: months + 1 }, (_, i) => ymAdd(startYm, i));
   const run = (key: ScenarioKey, label: string, monthlyIn: number): Scenario => {
     const closing: number[] = [];
     let cash = start;
     for (let i = 0; i <= months; i++) {
       const f = i === 0 ? firstFraction : 1;
-      cash += (monthlyIn - monthlyOut) * f - due.filter((x) => x.index === i).reduce((s, x) => s + x.amount, 0);
+      cash += (monthlyIn - monthlyOut) * f - due.filter((x) => x.index === i).reduce((s, x) => s + x.amount, 0)
+        + receipts.filter((x) => x.index === i).reduce((s, x) => s + x.amount, 0);
       closing.push(round2(cash));
     }
     const lowIdx = closing.reduce((b, v, i) => (v < closing[b] ? i : b), 0);
@@ -156,7 +190,7 @@ export function cashPlan(d: ParkData, months = 6, today?: string): CashPlan | nu
     start, bank: d.bankBalance, card: cardOwed(d) ?? 0, from: asOf, months: monthsYm, firstFraction, basisMonths,
     moneyIn: { payouts: round2(payouts), tagged: round2(tagged), untaggedInBasis: round2(untaggedInBasis), recentSales: round2(recentSales), payoutRate },
     moneyOut: { source, monthly: monthlyOut, byKind, productionAvg },
-    due, scenarios,
+    due, receipts, receiptsNotCounted, personal, scenarios,
   };
 }
 

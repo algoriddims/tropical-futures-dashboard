@@ -32,6 +32,9 @@ Read [CLAUDE.md](CLAUDE.md) first for the project rules. This note covers the cu
   - Cut: QuickBooks (unsubscribing).
   - Moved to the owner's personal card: Cursor, Google One, Anthropic. These are marked cut because they leave the business card.
 - **Not set yet:** monthly goal, lead time, Timeless products, incoming stock.
+- **5 Dec additions (load after the branch with these slices deploys):**
+  - Money owed to you: Asero TFI-1022 $653.33, expected 4 Jan 2027; Asero TFI-1020 $910.57 sitting in Wise, no date yet.
+  - Costs paid personally, Jan–Nov 2026: 17 entries, $19,619.46, from the workbook's "Outside the bank feed" tab (PHP converted at 61.5 per USD, the 25 Nov Wise rate). Bea's pay is an $800/month estimate.
 
 ## Where everything lives
 
@@ -42,7 +45,9 @@ Read [CLAUDE.md](CLAUDE.md) first for the project rules. This note covers the cu
   - Check by watching for the `assets/index-*.js` name to change on the live site.
 - **Shared snapshot:** the server holds it at `/api/snapshot`. The last 21 uploads are kept, so an upload can be undone.
 - **Owner entries:** the server holds them at `/api/manual`, versioned by revision. A save must send the current revision; an out-of-date save gets a 409.
-  - The entries are goal, deposit tags, vendor marks, incoming stock, lead time, production runs and Timeless products.
+  - The entries are goal, deposit tags, vendor marks, incoming stock, lead time, production runs, Timeless products, money owed to you (`expectedReceipts`) and costs paid personally (`personalCosts`).
+  - **A new owner slice must be loaded only after the build that knows it is live.** An older page drops fields it doesn't know when it saves.
+- **Company accounts workbook:** `data/private/books/2026/` (git-ignored, this session only). The owner keeps the master copy.
   - An import never changes them.
 - **Raw extracts:** they go in `data/private/`, which git ignores. **That folder only exists in the session that made it.** A cloud session's machine is temporary, so treat the server as the lasting copy and re-sync to rebuild raw files.
 
