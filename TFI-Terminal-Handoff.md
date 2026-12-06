@@ -32,7 +32,7 @@ Read [CLAUDE.md](CLAUDE.md) first for the project rules. This note covers the cu
   - Cut: QuickBooks (unsubscribing).
   - Moved to the owner's personal card: Cursor, Google One, Anthropic. These are marked cut because they leave the business card.
 - **Not set yet:** monthly goal, lead time, Timeless products, incoming stock.
-- **6 Dec additions:** money owed and personal costs loaded (manual store rev 21). Stock outside Shopify from the workbook: Purveyr 158 counted, Asero 51, Open Door 51 and Homebody 11 estimated, DSM 0. JOS Mundo, Shrub, Magenta House and the Parañaque warehouse have no count yet. Patricia's house is Shopify's "Business Address" location, so it is not entered again.
+- **6 Dec additions:** production runs updated from the production tracker sheet (rev 22): order numbers, ship and delivery dates, tracking, the tees order's $6,609 total and shipping, the samples order, and an earlier completed run (Tropical Jazz Fusion tees). Money owed and personal costs loaded (manual store rev 21). Stock outside Shopify from the workbook: Purveyr 158 counted, Asero 51, Open Door 51 and Homebody 11 estimated, DSM 0. JOS Mundo, Shrub, Magenta House and the Parañaque warehouse have no count yet. Patricia's house is Shopify's "Business Address" location, so it is not entered again.
 - **5 Dec additions:**
   - Money owed to you: Asero TFI-1022 $653.33, expected 4 Jan 2027; Asero TFI-1020 $910.57 sitting in Wise, no date yet.
   - Costs paid personally, Jan–Nov 2026: 17 entries, $19,619.46, from the workbook's "Outside the bank feed" tab (PHP converted at 61.5 per USD, the 25 Nov Wise rate). Bea's pay is an $800/month estimate.
@@ -119,16 +119,14 @@ Follow [docs/data/shopify-sync.md](docs/data/shopify-sync.md) and [docs/data/era
 
 ## Open questions for the owner
 
-1. **When is the $2,780 wash-cap balance due?** Undated costs are counted as due today, so the cash plan shows −$438 now.
-   - The real shortfall month depends on this date.
-   - Net cash on 30 Nov was $2,502.
-2. **The Alibaba charges** ($263.69 on 17 Nov, $168.71 on 19 Nov): which run do they belong to?
+1. **Parallel Dimensions payment schedule** (about $13,003, due to be sent by 11 Dec). It has no date, so the cash plan counts it as owed now; this one date decides the shortfall month.
+2. **New cap styles:** bulk is not ordered. The $2,780 cost-sheet lines are dated 16 Feb 2027 (the samples' latest delivery date). Change them when bulk is confirmed, especially if only the 3 sampled styles go ahead. The other 2 styles are undecided.
 3. **The 14 Oct $2,260 transfer:** this is the only untagged deposit left.
-4. **Production runs:**
-   - Washed Black reorder: ship dates and tracking.
-   - Tees run (20 Oct): status, payment date, shipping amount.
-   - Custom wash caps: samples 3 vs 5, the DDP freight amount, transit days.
-   - Link run goods to Shopify products so Stock counts them as on the way.
+4. **Production runs (updated 6 Dec from the production tracker sheet, manual store rev 22):**
+   - Tees order (28 Oct, $6,609): it is $1,191 more than the 20 Oct invoice lines plus shipping, and ships 850 pieces against the invoice's 700. What do the extra lines cover?
+   - The 50 Philippines caps from the 3 Nov reorder are unaccounted for (the run is marked received for the New York part).
+   - The 17 Nov Alibaba charge ($263.69) is likely the $250 samples order plus fees. The 19 Nov charge ($168.71) was the $160 air upgrade plus fees, now recorded.
+   - Link run goods to Shopify products once they're listed, so Stock counts them as on the way.
 5. **"Business Address"** in Shopify is Patricia's house (from the workbook). Renaming it in Shopify would fix the label. Patricia's 19 Nov count (102 units) differs from Shopify (116), so one of them needs correcting.
 6. **"TFI logo caps"** for the Timeless list: which Shopify products are they? They may not be listed yet.
 7. **Unit costs:** 10 products have no unit cost in Shopify. Two Goodfight tees show a $75 cost against a $37.50 price.
