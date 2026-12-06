@@ -86,13 +86,17 @@ export function StockTiles({ v, r, shelf, stock, age }: { v: AnalyticsView; r: R
 
   // 4. money in stock, split by age on the webstore
   const archive = age?.bands.find((x) => x.band === 'ARCHIVE');
+  const out = age?.elsewhere;
+  const uncounted = (data?.stockElsewhere ?? []).filter((h) => h.status === 'NO_COUNT').length;
   const shelfTile = (
     <Tile label="STOCK AT COST" sub={<>
-      {plural(shelf.units, 'UNIT')}
+      {plural(age ? age.units : shelf.units, 'UNIT')}
+      {out && out.units > 0 && <> · <span className="text-[var(--vhs-white)]">{fm(out.atCost)}</span> OF IT AT STOCKISTS & STOREROOMS (YOUR COUNTS)</>}
+      {uncounted > 0 && <> · {plural(uncounted, 'LOCATION')} NOT COUNTED</>}
       {age && archive && age.atCost > 0 && <> · <span className="text-[var(--vhs-white)]">{Math.round((archive.atCost / age.atCost) * 100)}%</span> IN ARCHIVE (12 MO+ ON THE WEBSTORE)</>}
-      {shelf.unitsNoCost > 0 && <> · {shelf.unitsNoCost} WITHOUT A COST</>}
+      {(age ? age.rows.reduce((n, x) => n + x.unitsNoCost, 0) : shelf.unitsNoCost) > 0 && <> · {age ? age.rows.reduce((n, x) => n + x.unitsNoCost, 0) : shelf.unitsNoCost} WITHOUT A COST</>}
     </>}>
-      <Big>{fm(shelf.atCost)}</Big>
+      <Big>{fm(age ? age.atCost : shelf.atCost)}</Big>
       {age && age.atCost > 0 && (
         <span className="flex h-2 w-full overflow-hidden rounded-full" role="img"
           aria-label={`At cost by age: ${age.bands.filter((x) => x.atCost > 0).map((x) => `${BAND_LABEL[x.band].toLowerCase()} ${Math.round((x.atCost / age.atCost) * 100)}%`).join(', ')}`}>

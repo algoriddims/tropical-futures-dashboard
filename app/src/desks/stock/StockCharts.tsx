@@ -7,6 +7,7 @@ import { useTerminal } from '@/terminal/useTerminal';
 import { formatMoney } from '@/analytics/money';
 import { addDays } from '@/analytics/period';
 import type { Ymd } from '@/analytics/period';
+import { heldStatusText } from './held';
 import type { LocationValue, Runway, ShelfValue, SizeCurves } from '@/analytics/stock';
 import { BAND_COLOR, BAND_LABEL } from './bands';
 import { splitBySales } from '@/analytics/stock';
@@ -305,8 +306,8 @@ function LocationView({ locations, currency, onView }: { locations: LocationValu
           {bands.map((b) => <span key={b} className="inline-flex items-center gap-1"><Swatch fill={BAND_COLOR[b]} />{BAND_LABEL[b]}</span>)}
         </span>
         <span className="block mt-1">
-          SELLABLE STOCK IN EACH SHOPIFY LOCATION, AT RECORDED UNIT COST, COLOURED BY HOW LONG THE DESIGN HAS BEEN ON THE WEBSTORE (THE SAME IN EVERY LOCATION).
-          STOCK SHOPIFY DOESN'T HOLD — STOCKIST SHELVES, GOODS STILL IN PRODUCTION OR IN TRANSIT — ISN'T INCLUDED. LOCATION NAMES ARE AS SET IN SHOPIFY.
+          SELLABLE STOCK IN EACH SHOPIFY LOCATION, PLUS STOCKISTS AND STOREROOMS FROM YOUR OWN COUNTS (MARKED, WITH HOW SURE EACH FIGURE IS), AT UNIT COST, COLOURED BY HOW LONG THE DESIGN HAS BEEN ON THE WEBSTORE (THE SAME IN EVERY LOCATION).
+          GOODS STILL IN PRODUCTION OR IN TRANSIT AREN'T INCLUDED. SHOPIFY LOCATION NAMES ARE AS SET IN SHOPIFY.
         </span>
       </>
     }>
@@ -315,22 +316,29 @@ function LocationView({ locations, currency, onView }: { locations: LocationValu
           {locations.map((l) => (
             <li key={l.location}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <span className="font-display text-base">{l.location.toUpperCase()}</span>
-                <span style={{ fontVariantNumeric: 'tabular-nums' }}>
-                  <strong className="text-[var(--vhs-white)]">{fm(l.atCost)}</strong>
-                  <span className="dim"> · {total > 0 ? `${Math.round((l.atCost / total) * 100)}% · ` : ''}{plural(l.units, 'UNIT')}{l.unitsNoCost ? ` (${l.unitsNoCost} NOT VALUED)` : ''}</span>
+                <span className="min-w-0">
+                  <span className="font-display text-base">{l.location.toUpperCase()}</span>
+                  <span className={`stat-sub block ${l.status === 'ESTIMATE' || l.status === 'NO_COUNT' ? 'tier-amber' : ''}`}>
+                    {l.source === 'SHOPIFY' ? 'SHOPIFY LOCATION' : `${l.kind === 'CONSIGNMENT' ? 'CONSIGNMENT' : 'OWN STOREROOM'} · ${heldStatusText(l.status!, l.countedOn)}`}
+                  </span>
                 </span>
+                {l.status === 'NO_COUNT' ? <span className="dim">UNITS UNKNOWN</span> : (
+                  <span style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    <strong className="text-[var(--vhs-white)]">{fm(l.atCost)}</strong>
+                    <span className="dim"> · {total > 0 ? `${Math.round((l.atCost / total) * 100)}% · ` : ''}{plural(l.units, 'UNIT')}{l.unitsNoCost ? ` (${l.unitsNoCost} NOT VALUED)` : ''}</span>
+                  </span>
+                )}
               </div>
-              <span className="mt-1 flex h-4 overflow-hidden rounded-sm" style={{ width: `${Math.max(2, (l.atCost / max) * 100)}%` }} role="img"
+              {l.status !== 'NO_COUNT' && l.units > 0 && <span className="mt-1 flex h-4 overflow-hidden rounded-sm" style={{ width: `${Math.max(2, (l.atCost / max) * 100)}%` }} role="img"
                 aria-label={`${l.location}: ${l.bands.filter((b) => b.atCost > 0).map((b) => `${BAND_LABEL[b.band].toLowerCase()} ${fm(b.atCost)}`).join(', ')}`}>
                 {l.bands.filter((b) => b.atCost > 0).map((b) => (
                   <span key={b.band} title={`${BAND_LABEL[b.band]}: ${fm(b.atCost)}, ${plural(b.units, 'unit')}`} style={{ width: `${(b.atCost / (l.atCost || 1)) * 100}%`, background: BAND_COLOR[b.band] }} />
                 ))}
-              </span>
-              <span className="stat-sub mt-1 block">
+              </span>}
+              {l.status !== 'NO_COUNT' && l.units > 0 && <span className="stat-sub mt-1 block">
                 {l.bands.map((b) => `${BAND_LABEL[b.band].replace(' · SAMPLE SALE', '')} ${b.units}`).join(' · ')}
                 {l.top.length > 0 && <> — MOST $ HERE: {l.top.map((t) => `${t.title} (${t.atCost > 0 ? fm(t.atCost) : `${t.units} not valued`})`).join(', ')}</>}
-              </span>
+              </span>}
             </li>
           ))}
         </ul>

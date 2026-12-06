@@ -195,6 +195,19 @@ export interface PersonalCost { id: string; month: string; kind: PersonalCostKin
  */
 export interface ExpectedReceipt { id: string; from: string; what: string; amount: number; expected: string | null; received: boolean; note?: string }
 
+/** How sure a stock count outside Shopify is. NO_COUNT means unknown, never zero. */
+export type HeldStatus = 'COUNTED' | 'ESTIMATE' | 'NO_COUNT';
+/** CONSIGNMENT: the business owns it, a stockist holds it. OWN: the business holds it somewhere Shopify doesn't track. */
+export type HeldKind = 'CONSIGNMENT' | 'OWN';
+/** One product line at a location. productId links it to Shopify (age, title); unitCost is in dollars, null if unknown. */
+export interface HeldLine { productId: string | null; name: string; units: number; unitCost: number | null }
+/**
+ * Stock the business owns that Shopify doesn't count: stockist shelves and
+ * untracked storerooms. Goods in production or in transit are production runs,
+ * not this; wholesale stock (sold to the shop) isn't the business's.
+ */
+export interface HeldStock { id: string; location: string; kind: HeldKind; status: HeldStatus; countedOn: string | null; note?: string; lines: HeldLine[] }
+
 // When the data in a snapshot is FROM, as opposed to when it was imported.
 // All ISO 8601. Every field is optional because older syncs never sent it —
 // a missing date renders as "unknown", never as "just now".
@@ -246,6 +259,8 @@ export interface ParkData {
   personalCosts?: PersonalCost[];
   /** Manual: money owed to the business, with when it is expected. */
   expectedReceipts?: ExpectedReceipt[];
+  /** Manual: stock owned but outside Shopify (stockist shelves, untracked storerooms). */
+  stockElsewhere?: HeldStock[];
   /** Normalized Shopify analytics records (variant grain, minor units) — see src/analytics/types.ts. */
   analytics?: AnalyticsSnapshot;
   grossMargin: number;

@@ -12,6 +12,7 @@ import type { DeskKey } from '@/terminal/desks';
 import { ActionList } from './analytics/ActionList';
 import { Fold } from './overview/OverviewCharts';
 import { StockTiles } from './stock/StockTiles';
+import { StockElsewhereEditor } from './stock/StockElsewhere';
 import { RunwayChart, ShelfChart, SizeCurveChart } from './stock/StockCharts';
 import { useTerminal } from '@/terminal/useTerminal';
 import { rideState, sellThrough, hasSellThrough, daysOfStock } from '@/game/engine';
@@ -52,8 +53,9 @@ export default function InventoryDesk() {
   const curves = useMemo(() => (v ? sizeCurves(v.a) : null), [v]);
   const shelf = useMemo(() => (v ? shelfValue(v.a) : null), [v]);
   const timeless = data?.timelessProducts;
-  const age = useMemo(() => (v ? stockAge(v.a, timeless ?? []) : null), [v, timeless]);
-  const locations = useMemo(() => (v && age ? stockByLocation(v.a, age) : undefined), [v, age]);
+  const held = data?.stockElsewhere;
+  const age = useMemo(() => (v ? stockAge(v.a, timeless ?? [], 30, held ?? []) : null), [v, timeless, held]);
+  const locations = useMemo(() => (v && age ? stockByLocation(v.a, age, held ?? []) : undefined), [v, age, held]);
   if (!v || !curves || !shelf) return <LegacyInventory note={an.kind === 'none' ? undefined : 'BUSINESS TIMEZONE NOT CONFIGURED — PERIOD SALES UNAVAILABLE.'} />;
   const stock: Exception[] = [...v.exceptions.filter((e) => e.drill.desk === 'i')];
   // designs reaching 12 months on the webstore within 30 days: the sample-sale decision comes up
@@ -129,6 +131,9 @@ export default function InventoryDesk() {
               {view === 'products' ? <ProductTable v={v} /> : <SizeMatrix v={v} />}
             </div>
           </div>
+        </Fold>
+        <Fold id="stock-elsewhere" title={`STOCK OUTSIDE SHOPIFY — STOCKISTS AND STOREROOMS${held?.length ? ` · ${plural(held.length, 'LOCATION')}` : ''}`}>
+          <StockElsewhereEditor v={v} />
         </Fold>
         <Fold id="stock-incoming" title="STOCK ON THE WAY — ADD OR REMOVE">
           <StockPlanPanel v={v} />

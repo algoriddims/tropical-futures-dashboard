@@ -32,7 +32,8 @@ Read [CLAUDE.md](CLAUDE.md) first for the project rules. This note covers the cu
   - Cut: QuickBooks (unsubscribing).
   - Moved to the owner's personal card: Cursor, Google One, Anthropic. These are marked cut because they leave the business card.
 - **Not set yet:** monthly goal, lead time, Timeless products, incoming stock.
-- **5 Dec additions (load after the branch with these slices deploys):**
+- **6 Dec additions:** money owed and personal costs loaded (manual store rev 21). Stock outside Shopify from the workbook: Purveyr 158 counted, Asero 51, Open Door 51 and Homebody 11 estimated, DSM 0. JOS Mundo, Shrub, Magenta House and the Parañaque warehouse have no count yet. Patricia's house is Shopify's "Business Address" location, so it is not entered again.
+- **5 Dec additions:**
   - Money owed to you: Asero TFI-1022 $653.33, expected 4 Jan 2027; Asero TFI-1020 $910.57 sitting in Wise, no date yet.
   - Costs paid personally, Jan–Nov 2026: 17 entries, $19,619.46, from the workbook's "Outside the bank feed" tab (PHP converted at 61.5 per USD, the 25 Nov Wise rate). Bea's pay is an $800/month estimate.
 
@@ -45,7 +46,7 @@ Read [CLAUDE.md](CLAUDE.md) first for the project rules. This note covers the cu
   - Check by watching for the `assets/index-*.js` name to change on the live site.
 - **Shared snapshot:** the server holds it at `/api/snapshot`. The last 21 uploads are kept, so an upload can be undone.
 - **Owner entries:** the server holds them at `/api/manual`, versioned by revision. A save must send the current revision; an out-of-date save gets a 409.
-  - The entries are goal, deposit tags, vendor marks, incoming stock, lead time, production runs, Timeless products, money owed to you (`expectedReceipts`) and costs paid personally (`personalCosts`).
+  - The entries are goal, deposit tags, vendor marks, incoming stock, lead time, production runs, Timeless products, money owed to you (`expectedReceipts`), costs paid personally (`personalCosts`) and stock outside Shopify (`stockElsewhere`, see [docs/data/stock-elsewhere.md](docs/data/stock-elsewhere.md)).
   - **A new owner slice must be loaded only after the build that knows it is live.** An older page drops fields it doesn't know when it saves.
 - **Company accounts workbook:** `data/private/books/2026/` (git-ignored, this session only). The owner keeps the master copy.
   - An import never changes them.
@@ -128,7 +129,7 @@ Follow [docs/data/shopify-sync.md](docs/data/shopify-sync.md) and [docs/data/era
    - Tees run (20 Oct): status, payment date, shipping amount.
    - Custom wash caps: samples 3 vs 5, the DDP freight amount, transit days.
    - Link run goods to Shopify products so Stock counts them as on the way.
-5. **"Business Address"** in Shopify is the second stock location. Where is it physically? Renaming it in Shopify would fix the label.
+5. **"Business Address"** in Shopify is Patricia's house (from the workbook). Renaming it in Shopify would fix the label. Patricia's 19 Nov count (102 units) differs from Shopify (116), so one of them needs correcting.
 6. **"TFI logo caps"** for the Timeless list: which Shopify products are they? They may not be listed yet.
 7. **Unit costs:** 10 products have no unit cost in Shopify. Two Goodfight tees show a $75 cost against a $37.50 price.
 
