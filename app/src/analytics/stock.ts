@@ -276,7 +276,23 @@ export interface AgeRow {
   /** The day it moves into the next band (null for archive, timeless or unknown). */
   nextBandOn: Ymd | null;
   nextBand: AgeBand | null;
+  /** Of `units`, how many are outside Shopify (stockist shelves, untracked storerooms — owner counts). */
+  elsewhere: number;
 }
+
+/**
+ * Stock the business owns outside Shopify, as the owner recorded it
+ * (structurally the HeldStock manual slice). Unit costs are in dollars.
+ * NO_COUNT means the units are unknown, never zero.
+ */
+export interface HeldEntry {
+  location: string;
+  kind: 'CONSIGNMENT' | 'OWN';
+  status: 'COUNTED' | 'ESTIMATE' | 'NO_COUNT';
+  countedOn: string | null;
+  lines: { productId: string | null; name: string; units: number; unitCost: number | null }[];
+}
+const heldKey = (l: HeldEntry['lines'][number]) => l.productId ?? `held:${l.name.trim().toLowerCase()}`;
 
 export interface BandTotal { band: AgeBand; products: number; units: number; atCost: number; atRetail: number; sales90: number }
 
@@ -290,6 +306,8 @@ export interface StockAge {
   /** Products that move into the archive band within `soonDays` (still in stock). */
   archiveSoon: AgeRow[];
   soonDays: number;
+  /** Units and value at cost outside Shopify (owner counts), included in the totals above. */
+  elsewhere: { units: number; atCost: number; unitsNoCost: number };
 }
 
 const daysBetween = (a: Ymd, b: Ymd) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
@@ -300,8 +318,12 @@ const daysBetween = (a: Ymd, b: Ymd) => Math.round((Date.parse(`${b}T00:00:00Z`)
  * the design on the webstore, not of the units on the shelf. Timeless
  * products (marked by the owner) never age. Products with no publish date are
  * UNKNOWN, not new.
+ *
+ * `held` adds stock outside Shopify (stockist shelves): a line linked to a
+ * Shopify product takes that design's age; an unlinked line is UNKNOWN. The
+ * owner's unit cost wins over Shopify's for those units.
  */
-export function stockAge(s: AnalyticsSnapshot, timeless: readonly string[] = [], soonDays = 30): StockAge | null {
+export function stockAge(s: AnalyticsSnapshot, timeless: readonly string[] = [], soonDays = 30, held: readonly HeldEntry[] = []): StockAge | null {
   if (!s.timezone) return null;
   const tz = s.timezone;
   const asOf = todayIn(tz, new Date(s.inventoryAsOf));
@@ -320,7 +342,7 @@ export function stockAge(s: AnalyticsSnapshot, timeless: readonly string[] = [],
       row = {
         productId: v.productId, title: v.productTitle, published, ageDays, band, units: 0, atCost: 0, unitsNoCost: 0, atRetail: 0,
         unitCost: null, price: v.price, sales90: 0, lastSale: null,
-        nextBandOn: next && published ? addDays(published, next.from) : null, nextBand: next?.band ?? null,
+        nextBandOn: next && published ? addDays(published, next.from) : null, nextBand: next?.band ?? null, elsewhere: 0,
       };
       by.set(v.productId, row);
     }
@@ -329,6 +351,29 @@ export function stockAge(s: AnalyticsSnapshot, timeless: readonly string[] = [],
     row.price = Math.max(row.price, v.price);
     if (v.unitCost === null) row.unitsNoCost += n;
     else { row.atCost += n * v.unitCost; row.unitCost = Math.max(row.unitCost ?? 0, v.unitCost); }
+  }
+  const elsewhere = { units: 0, atCost: 0, unitsNoCost: 0 };
+  for (const h of held) {
+    if (h.status === 'NO_COUNT') continue;
+    for (const l of h.lines) {
+      if (l.units <= 0) continue;
+      const key = l.productId && by.has(l.productId) ? l.productId : heldKey({ ...l, productId: null });
+      let row = by.get(key);
+      if (!row) {
+        row = {
+          productId: key, title: l.name, published: null, ageDays: null, band: 'UNKNOWN', units: 0, atCost: 0, unitsNoCost: 0, atRetail: 0,
+          unitCost: null, price: 0, sales90: 0, lastSale: null, nextBandOn: null, nextBand: null, elsewhere: 0,
+        };
+        by.set(key, row);
+      }
+      const unit = l.unitCost !== null ? Math.round(l.unitCost * 100) : row.unitCost;
+      row.units += l.units;
+      row.elsewhere += l.units;
+      row.atRetail += l.units * row.price;
+      elsewhere.units += l.units;
+      if (unit === null) { row.unitsNoCost += l.units; elsewhere.unitsNoCost += l.units; }
+      else { row.atCost += l.units * unit; elsewhere.atCost += l.units * unit; }
+    }
   }
   for (const r of s.variantDaily) {
     const row = by.get(r.productId);
@@ -356,6 +401,7 @@ export function stockAge(s: AnalyticsSnapshot, timeless: readonly string[] = [],
     sales90: bands.reduce((n, b) => n + b.sales90, 0),
     archiveSoon: rows.filter((r) => r.nextBand === 'ARCHIVE' && r.nextBandOn !== null && r.nextBandOn <= soonTo).sort((a, b) => a.nextBandOn!.localeCompare(b.nextBandOn!)),
     soonDays,
+    elsewhere,
   };
 }
 
@@ -363,6 +409,11 @@ export function stockAge(s: AnalyticsSnapshot, timeless: readonly string[] = [],
 
 export interface LocationValue {
   location: string;
+  /** SHOPIFY: a Shopify location's synced stock. OWNER: a location the owner counts (stockist shelf, untracked storeroom). */
+  source: 'SHOPIFY' | 'OWNER';
+  kind?: HeldEntry['kind'];
+  status?: HeldEntry['status'];
+  countedOn?: string | null;
   units: number;
   /** Sellable units × recorded unit cost (minor units). */
   atCost: number;
@@ -375,9 +426,10 @@ export interface LocationValue {
 /**
  * Sellable stock per Shopify location, valued at recorded unit cost and split
  * by the product's age band (age is per design, the same in every location).
- * Stock Shopify doesn't hold (stockist shelves, goods in transit) isn't here.
+ * Owner-counted locations (`held`, the same entries passed to stockAge) are
+ * added after them; goods in production or transit are never here.
  */
-export function stockByLocation(s: AnalyticsSnapshot, age: StockAge): LocationValue[] {
+export function stockByLocation(s: AnalyticsSnapshot, age: StockAge, held: readonly HeldEntry[] = []): LocationValue[] {
   const bandOf = new Map(age.rows.map((r) => [r.productId, r.band]));
   const by = new Map<string, { units: number; atCost: number; unitsNoCost: number; bands: Map<AgeBand, { units: number; atCost: number }>; products: Map<string, { title: string; units: number; atCost: number }> }>();
   for (const v of s.variants) {
@@ -401,9 +453,34 @@ export function stockByLocation(s: AnalyticsSnapshot, age: StockAge): LocationVa
       by.set(l.locationName, loc);
     }
   }
-  return [...by.entries()].map(([location, x]) => ({
-    location, units: x.units, atCost: x.atCost, unitsNoCost: x.unitsNoCost,
+  const shape = (x: { units: number; atCost: number; unitsNoCost: number; bands: Map<AgeBand, { units: number; atCost: number }>; products: Map<string, { title: string; units: number; atCost: number }> }) => ({
+    units: x.units, atCost: x.atCost, unitsNoCost: x.unitsNoCost,
     bands: BAND_ORDER.filter((b) => x.bands.has(b)).map((band) => ({ band, ...x.bands.get(band)! })),
     top: [...x.products.values()].sort((a, b) => b.atCost - a.atCost || b.units - a.units || a.title.localeCompare(b.title)).slice(0, 3),
-  })).sort((a, b) => b.atCost - a.atCost || b.units - a.units || a.location.localeCompare(b.location));
+  });
+  const shopify: LocationValue[] = [...by.entries()].map(([location, x]) => ({ location, source: 'SHOPIFY' as const, ...shape(x) }));
+  const rowOf = new Map(age.rows.map((r) => [r.productId, r]));
+  const owner: LocationValue[] = held.map((h) => {
+    const x = { units: 0, atCost: 0, unitsNoCost: 0, bands: new Map<AgeBand, { units: number; atCost: number }>(), products: new Map<string, { title: string; units: number; atCost: number }>() };
+    if (h.status !== 'NO_COUNT') for (const l of h.lines) {
+      if (l.units <= 0) continue;
+      const row = rowOf.get(l.productId && rowOf.has(l.productId) ? l.productId : heldKey({ ...l, productId: null }));
+      const band = row?.band ?? 'UNKNOWN';
+      const unit = l.unitCost !== null ? Math.round(l.unitCost * 100) : row?.unitCost ?? null;
+      const cost = unit === null ? 0 : l.units * unit;
+      x.units += l.units; x.atCost += cost;
+      if (unit === null) x.unitsNoCost += l.units;
+      const b = x.bands.get(band) ?? { units: 0, atCost: 0 };
+      b.units += l.units; b.atCost += cost;
+      x.bands.set(band, b);
+      const k = row?.productId ?? heldKey(l);
+      const p = x.products.get(k) ?? { title: row?.title ?? l.name, units: 0, atCost: 0 };
+      p.units += l.units; p.atCost += cost;
+      x.products.set(k, p);
+    }
+    return { location: h.location, source: 'OWNER' as const, kind: h.kind, status: h.status, countedOn: h.countedOn, ...shape(x) };
+  });
+  const order = (a: LocationValue, b: LocationValue) => b.atCost - a.atCost || b.units - a.units || a.location.localeCompare(b.location);
+  // counted locations by value; locations with no count last (unknown, not empty)
+  return [...shopify, ...owner.filter((l) => l.status !== 'NO_COUNT')].sort(order).concat(owner.filter((l) => l.status === 'NO_COUNT').sort((a, b) => a.location.localeCompare(b.location)));
 }

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { AnalyticsSnapshot, VariantDailyRow, VariantRecord } from '../types';
 import { lastCompleteDays } from '../period';
 import { productPerformance, stockRisk } from '../metrics';
+import type { HeldEntry } from '../stock';
 import { ageBand, runway, shelfValue, sizeCurves, splitBySales, stockAge, stockByLocation, stockSegments } from '../stock';
 import { blankRun, suggestedLeadWeeks, unlinkedRunUnits } from '../../game/production';
 import type { ProductionRun } from '../../game/production';
@@ -197,6 +198,42 @@ describe('stock age', () => {
     expect(a.rows.find((r) => r.productId === 'sarong')).toMatchObject({ band: 'TIMELESS', nextBand: null, nextBandOn: null });
     expect(a.archiveSoon).toEqual([]);
     expect(a.bands.find((b) => b.band === 'TIMELESS')!.units).toBe(40);
+  });
+  describe('with stock outside Shopify (owner counts)', () => {
+    const held: HeldEntry[] = [
+      { location: 'Stockist A', kind: 'CONSIGNMENT', status: 'COUNTED', countedOn: '2026-10-20', lines: [
+        { productId: 'sarong', name: 'Sarong', units: 5, unitCost: null },      // Shopify's cost ($27) stands in
+        { productId: 'cap', name: 'Cap', units: 4, unitCost: 8 },               // the owner's cost wins
+        { productId: null, name: 'Old Sweater', units: 2, unitCost: null },     // not in Shopify, no cost
+      ] },
+      { location: 'Stockist B', kind: 'CONSIGNMENT', status: 'NO_COUNT', countedOn: null, lines: [{ productId: 'cap', name: 'Cap', units: 99, unitCost: 7 }] },
+    ];
+
+    it('adds counted units to the design\'s age row; an unlinked line is unknown age; no count adds nothing', () => {
+      const a = stockAge(aged(), [], 30, held)!;
+      const row = (id: string) => a.rows.find((r) => r.productId === id)!;
+      expect(row('sarong')).toMatchObject({ band: 'LAST_CALL', units: 45, elsewhere: 5, atCost: 108000 + 13500 });
+      expect(row('cap')).toMatchObject({ band: 'NEW', units: 14, elsewhere: 4, atCost: 7000 + 3200 });
+      expect(row('held:old sweater')).toMatchObject({ band: 'UNKNOWN', title: 'Old Sweater', units: 2, unitsNoCost: 2, atCost: 0 });
+      expect(a.elsewhere).toEqual({ units: 11, atCost: 16700, unitsNoCost: 2 });
+      expect(a.units).toBe(61 + 11);
+      // sales are Shopify's: unchanged
+      expect(a.sales90).toBe(128000);
+    });
+
+    it('lists owner locations with how sure each figure is; a location with no count comes last, units unknown', () => {
+      const s = aged();
+      const a = stockAge(s, [], 30, held)!;
+      const byLoc = stockByLocation(s, a, held);
+      expect(byLoc.map((l) => [l.location, l.source, l.status ?? null, l.units, l.atCost])).toEqual([
+        ['Shop', 'SHOPIFY', null, 61, 128500],
+        ['Stockist A', 'OWNER', 'COUNTED', 11, 16700],
+        ['Stockist B', 'OWNER', 'NO_COUNT', 0, 0],
+      ]);
+      expect(byLoc[1].bands).toEqual([{ band: 'NEW', units: 4, atCost: 3200 }, { band: 'LAST_CALL', units: 5, atCost: 13500 }, { band: 'UNKNOWN', units: 2, atCost: 0 }]);
+      expect(byLoc[1].countedOn).toBe('2026-10-20');
+      expect(byLoc.reduce((n, l) => n + l.units, 0)).toBe(a.units);
+    });
   });
 });
 

@@ -223,7 +223,24 @@ const bank = {
   check('a design can be marked Timeless', /TIMELESS\s+RE-RELEASED, DOESN'T AGE\s+1\s/.test((await ageCard.innerText()).toUpperCase()));
   await page.click('button:has-text("BY LOCATION")'); await page.waitForTimeout(150);
   t = (await page.locator('section[aria-label="WHERE THE MONEY IN STOCK SITS"]').innerText()).toUpperCase();
-  check('money in stock can be shown by location, split by age', /\$\d[\d,]*\s+·\s+100%\s+·\s+\d+ UNITS?/.test(t) && t.includes('STOCK SHOPIFY DOESN\'T HOLD'));
+  check('money in stock can be shown by location, split by age', /\$\d[\d,]*\s+·\s+100%\s+·\s+\d+ UNITS?/.test(t) && t.includes('GOODS STILL IN PRODUCTION OR IN TRANSIT AREN\'T INCLUDED'));
+  // stock outside Shopify: a stockist with a counted line joins the location view; one with no count is unknown, not zero
+  await openFolds();
+  const held = page.locator('section[aria-labelledby="se-h"]');
+  await held.locator('form[aria-label="Add a location"] input').fill('Smoke Stockist');
+  await held.locator('button:text-is("ADD LOCATION")').click(); await page.waitForTimeout(150);
+  await held.locator('form[aria-label="Add a location"] input').fill('Smoke Storeroom');
+  await held.locator('button:text-is("ADD LOCATION")').click(); await page.waitForTimeout(150);
+  await held.locator('select[aria-label="How sure the Smoke Stockist figure is"]').selectOption('COUNTED');
+  const addLine = held.locator('form[aria-label="Add a product at Smoke Stockist"]');
+  await addLine.locator('select').selectOption({ index: 1 });
+  await addLine.locator('input[type="number"]').first().fill('4');
+  await addLine.locator('input[type="number"]').nth(1).fill('10');
+  await addLine.locator('button:text-is("ADD")').click(); await page.waitForTimeout(200);
+  t = (await page.locator('section[aria-label="WHERE THE MONEY IN STOCK SITS"]').innerText()).toUpperCase();
+  check('a counted stockist shows in money by location, with how sure the figure is', /SMOKE STOCKIST\s+CONSIGNMENT · COUNTED\s+\$40\s+·\s+\d+%\s+·\s+4 UNITS/.test(t));
+  check('a location with no count reads as unknown, not zero', /SMOKE STOREROOM\s+CONSIGNMENT · NO COUNT YET — UNKNOWN, NOT ZERO\s+UNITS UNKNOWN/.test(t));
+  check('stock at cost counts the stockist units', /\$40 OF IT AT STOCKISTS & STOREROOMS \(YOUR COUNTS\) · 1 LOCATION NOT COUNTED/.test((await page.locator('section[aria-labelledby="st-1"]').innerText()).toUpperCase()));
   await page.click('button:has-text("SIZE AVAILABILITY")');
   await page.waitForTimeout(150);
   t = await body();

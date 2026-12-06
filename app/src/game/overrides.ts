@@ -5,7 +5,7 @@
 //                      nextDrop, annualBudget, monthlySalesGoal, depositTags,
 //                      vendorMarks, incomingStock, leadTimeWeeks,
 //                      productionRuns, timelessProducts, personalCosts,
-//                      expectedReceipts — entered by hand, saved on the server
+//                      expectedReceipts, stockElsewhere — entered by hand, saved on the server
 //                      (browser storage is a cache), re-applied over every
 //                      import. The last eight come only from the manual store:
 //                      an import can't set them.
@@ -19,7 +19,7 @@
 //                      value moved, the edit is flagged as a conflict for the
 //                      user to resolve.
 
-import type { CostItem, DepositTag, ExpectedReceipt, ParkData, PersonalCost, VendorMark } from './types';
+import type { CostItem, DepositTag, ExpectedReceipt, HeldStock, ParkData, PersonalCost, VendorMark } from './types';
 import type { IncomingStock } from '../analytics/types';
 import type { ProductionRun } from './production';
 import { storedRuns } from './production';
@@ -27,7 +27,7 @@ import { syncedCash } from './engine';
 import { validateParkData } from './validate';
 
 export const FIELD_OWNERSHIP = {
-  manual: ['bankBalance', 'costs', 'growthTargetPct', 'wholesalePct', 'nextDrop', 'annualBudget', 'monthlySalesGoal', 'depositTags', 'vendorMarks', 'incomingStock', 'leadTimeWeeks', 'productionRuns', 'timelessProducts', 'personalCosts', 'expectedReceipts'],
+  manual: ['bankBalance', 'costs', 'growthTargetPct', 'wholesalePct', 'nextDrop', 'annualBudget', 'monthlySalesGoal', 'depositTags', 'vendorMarks', 'incomingStock', 'leadTimeWeeks', 'productionRuns', 'timelessProducts', 'personalCosts', 'expectedReceipts', 'stockElsewhere'],
   syncWithOverride: ['channels[].stock[].allocated', 'channels[].stock[].sold'],
 } as const;
 
@@ -65,6 +65,8 @@ export interface ManualSlices {
   timelessProducts: string[];
   personalCosts: PersonalCost[];
   expectedReceipts: ExpectedReceipt[];
+  /** Stock owned but outside Shopify: stockist shelves, untracked storerooms. */
+  stockElsewhere: HeldStock[];
   shelfEdits: ShelfEdit[];
 }
 
@@ -76,6 +78,15 @@ const str = (s: unknown, max = 200) => typeof s === 'string' && s.length <= max;
 export function validPersonalCost(x: unknown): x is PersonalCost {
   const c = x as PersonalCost;
   return !!c && str(c.id, 60) && typeof c.month === 'string' && /^\d{4}-\d{2}$/.test(c.month) && KINDS.includes(c.kind) && money(c.amount) && (c.note === undefined || str(c.note));
+}
+const ymd = (s: unknown) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+export function validHeld(x: unknown): x is HeldStock {
+  const h = x as HeldStock;
+  return !!h && str(h.id, 60) && str(h.location, 120) && h.location.trim() !== '' && ['CONSIGNMENT', 'OWN'].includes(h.kind)
+    && ['COUNTED', 'ESTIMATE', 'NO_COUNT'].includes(h.status) && (h.countedOn === null || ymd(h.countedOn))
+    && (h.note === undefined || str(h.note, 600)) && Array.isArray(h.lines) && h.lines.length <= 300
+    && h.lines.every((l) => !!l && (l.productId === null || str(l.productId, 120)) && str(l.name) && l.name.trim() !== ''
+      && Number.isInteger(l.units) && l.units >= 0 && l.units <= 100000 && (l.unitCost === null || (typeof l.unitCost === 'number' && Number.isFinite(l.unitCost) && l.unitCost >= 0)));
 }
 export function validReceipt(x: unknown): x is ExpectedReceipt {
   const r = x as ExpectedReceipt;
@@ -116,6 +127,7 @@ export function applyManual(base: ParkData, m: Partial<ManualSlices>): ParkData 
     // malformed entries (an old or hand-edited store) are left out rather than guessed at
     personalCosts: Array.isArray(m.personalCosts) ? m.personalCosts.filter(validPersonalCost) : [],
     expectedReceipts: Array.isArray(m.expectedReceipts) ? m.expectedReceipts.filter(validReceipt) : [],
+    stockElsewhere: Array.isArray(m.stockElsewhere) ? m.stockElsewhere.filter(validHeld) : [],
   };
 }
 
@@ -142,6 +154,7 @@ export function extractManual(d: ParkData): Partial<Omit<ManualSlices, 'shelfEdi
     timelessProducts: d.timelessProducts ?? [],
     personalCosts: d.personalCosts ?? [],
     expectedReceipts: d.expectedReceipts ?? [],
+    stockElsewhere: d.stockElsewhere ?? [],
   };
 }
 

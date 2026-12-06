@@ -143,6 +143,7 @@ describe('owner decisions about synced records', () => {
     timelessProducts: ['P1'],
     personalCosts: [{ id: 'pc-1', month: '2026-11', kind: 'LABOR' as const, amount: 800, note: 'Assistant' }],
     expectedReceipts: [{ id: 'rc-1', from: 'A stockist', what: 'Consignment payout', amount: 650, expected: '2027-01-04', received: false }],
+    stockElsewhere: [{ id: 'hs-1', location: 'A stockist', kind: 'CONSIGNMENT' as const, status: 'COUNTED' as const, countedOn: '2026-11-14', lines: [{ productId: 'P1', name: 'Cap', units: 7, unitCost: 10 }] }],
   };
 
   it('are applied from the manual store and round-trip through extractManual', () => {
@@ -162,6 +163,7 @@ describe('owner decisions about synced records', () => {
     expect(d.timelessProducts).toEqual([]);
     expect(d.personalCosts).toEqual([]);
     expect(d.expectedReceipts).toEqual([]);
+    expect(d.stockElsewhere).toEqual([]);
   });
 
   it('drops malformed personal costs and receipts instead of guessing', () => {
@@ -171,6 +173,15 @@ describe('owner decisions about synced records', () => {
     });
     expect(d.personalCosts!.map((x) => x.id)).toEqual(['a']);
     expect(d.expectedReceipts!.map((x) => x.id)).toEqual(['r']);
+  });
+
+  it('drops malformed stock-outside-Shopify entries', () => {
+    const ok = { id: 'a', location: 'Stockist', kind: 'CONSIGNMENT', status: 'ESTIMATE', countedOn: null, lines: [{ productId: null, name: 'Sweater', units: 2, unitCost: null }] };
+    const d = applyManual(clone(fixtureData), {
+      stockElsewhere: [ok, { ...ok, id: 'b', status: 'MAYBE' }, { ...ok, id: 'c', lines: [{ productId: null, name: 'Cap', units: 1.5, unitCost: null }] },
+        { ...ok, id: 'd', countedOn: '14 Nov' }, { ...ok, id: 'e', location: ' ' }] as never,
+    });
+    expect(d.stockElsewhere!.map((x) => x.id)).toEqual(['a']);
   });
 
   it('keeps only product ids in the Timeless list', () => {

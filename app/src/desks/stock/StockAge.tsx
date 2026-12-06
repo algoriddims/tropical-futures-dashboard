@@ -56,7 +56,7 @@ export function AgeChart({ age, currency }: { age: StockAge | null; currency: st
   return (
     <Card title="STOCK BY AGE · ALL LOCATIONS" note={
       <>
-        ALL SELLABLE STOCK IN EVERY SHOPIFY LOCATION. AGE IS PER DESIGN: IT COUNTS FROM THE DAY THE DESIGN WENT UP ON THE WEBSTORE (SHOPIFY PUBLISH DATE) TO THE STOCK READ ({day(age.asOf)}), WHEREVER THE UNITS ARE. A RESTOCK DOESN'T RESET IT; RE-PUBLISHING IN SHOPIFY DOES.
+        ALL SELLABLE STOCK IN EVERY SHOPIFY LOCATION{age.elsewhere.units > 0 && `, PLUS ${plural(age.elsewhere.units, 'UNIT')} AT STOCKISTS AND STOREROOMS FROM YOUR OWN COUNTS (SEE DETAIL; LOCATIONS NOT COUNTED YET AREN'T IN IT)`}. AGE IS PER DESIGN: IT COUNTS FROM THE DAY THE DESIGN WENT UP ON THE WEBSTORE (SHOPIFY PUBLISH DATE) TO THE STOCK READ ({day(age.asOf)}), WHEREVER THE UNITS ARE. A RESTOCK DOESN'T RESET IT; RE-PUBLISHING IN SHOPIFY DOES.
         {' '}★ MARKS A DESIGN TIMELESS: IT NEVER AGES INTO ARCHIVE. VALUES ARE AT RECORDED UNIT COST; UNITS WITHOUT A COST AREN'T VALUED.
       </>
     }>
@@ -132,18 +132,18 @@ function AgeItem({ r, fm, timeless, onToggle, detail }: { r: AgeRow; fm: (n: num
       <span className="min-w-0 flex-1">
         <span className="warm">{r.title}</span>
         <span className="stat-sub block">
-          {r.ageDays !== null ? `${months(r.ageDays)} ON THE WEBSTORE (SINCE ${day(r.published!)})` : 'NOT PUBLISHED TO THE WEBSTORE'}
-          {' · '}{plural(r.units, 'UNIT')}
+          {r.ageDays !== null ? `${months(r.ageDays)} ON THE WEBSTORE (SINCE ${day(r.published!)})` : r.productId.startsWith('held:') ? 'NOT LINKED TO A SHOPIFY PRODUCT' : 'NOT PUBLISHED TO THE WEBSTORE'}
+          {' · '}{plural(r.units, 'UNIT')}{r.elsewhere > 0 && ` (${r.elsewhere} AT STOCKISTS)`}
           {detail && <> · PRICE {fm(r.price)}{r.unitCost !== null ? ` · UNIT COST ${fm(r.unitCost)}` : ' · NO UNIT COST'}</>}
           {' · '}{r.atCost > 0 ? `${fm(r.atCost)} AT COST` : 'NOT VALUED'}
           {' · '}{r.sales90 > 0 ? `${fm(r.sales90)} SOLD IN 90 D` : r.lastSale ? `LAST SALE ${day(r.lastSale)}` : 'NO SALE IN 12 MO'}
           {r.nextBand && r.nextBandOn && <> · <span className="text-[var(--vhs-white)]">{BAND_LABEL[r.nextBand]} FROM {day(r.nextBandOn)}</span></>}
         </span>
       </span>
-      <button onClick={onToggle} aria-pressed={timeless} title={timeless ? 'Timeless: never ages. Click to let it age again.' : 'Mark as Timeless: a design you keep re-releasing; it never ages into archive.'}
+      {!r.productId.startsWith('held:') && <button onClick={onToggle} aria-pressed={timeless} title={timeless ? 'Timeless: never ages. Click to let it age again.' : 'Mark as Timeless: a design you keep re-releasing; it never ages into archive.'}
         className={`tap shrink-0 border px-1.5 font-display text-xs ${timeless ? 'border-[var(--phase-1)] text-[var(--vhs-white)]' : 'border-[var(--crt-line)] dim'}`}>
         {timeless ? '★ TIMELESS' : '☆ TIMELESS'}
-      </button>
+      </button>}
     </li>
   );
 }
