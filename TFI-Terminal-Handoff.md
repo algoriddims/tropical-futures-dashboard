@@ -16,12 +16,11 @@ Read [CLAUDE.md](CLAUDE.md) first for the project rules. This note covers the cu
 | Money (C, was Costs) | One bank-basis cash plan (`app/src/game/cashPlan.ts`). **In [algoriddims/tropical-futures-dashboard#8](https://github.com/algoriddims/tropical-futures-dashboard/pull/8); live once merged.** |
 | Planning (G), Shops (L), Orders (O), Ads (A), Alerts (N), Imports (F) | Not redesigned. See "Next work". |
 
-**Data on the server:** the 30 Nov sync.
-- Shopify sales run from 30 Nov 2025 to 29 Nov 2026; stock was read on 30 Nov.
-- Bank and card data from ERA runs from 1 May to 30 Nov 2026.
-- It was uploaded on 30 Nov at 13:41 UTC.
+**Data on the server:** the 6 Dec sync (uploaded 6 Dec, 14:29 UTC; the 30 Nov upload is kept in the history).
+- Shopify sales run from 6 Dec 2025 to 5 Dec 2026; stock was read on 6 Dec, so it includes the 100 New York caps delivered 4 Dec.
+- Bank and card data from ERA runs from 1 May to 6 Dec 2026. Net cash on 6 Dec: $2,005 (bank $5,029 − card $3,024).
 
-**Owner entries on the server:** manual store revision 18, saved 30 Nov.
+**Owner entries on the server:** manual store revision 23, saved 6 Dec (details below; the list under it is from 30 Nov).
 - **Production runs (4):** wash caps (16 Nov), Washed Black reorder (3 Nov), tees/ringers/socks (20 Oct), and Parallel Dimensions (invoice paid by the 27 Nov wire). The wash-cap balance ($2,780) and the air upgrade ($160) are still unpaid and have no due date.
 - **Deposit tags:** 11 of 12 are tagged.
   - The three November Intuit deposits ($6,609.62) are tagged client money.

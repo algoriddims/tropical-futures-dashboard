@@ -79,3 +79,10 @@ To repeat it, say in a Claude session on this repo with ERA and Shopify connecte
   - `ALIBABA` → production (the cap supplier is paid through Alibaba).
   - `TRANSFER FEE` (Intuit's fee on each QuickBooks deposit) → bank fees, instead of Other.
 - **Open question for the owner:** which production costs did the 27 Nov wire and the Alibaba charges pay? Until the runs are marked paid, the cash plan still subtracts them as owed, so it may count them twice.
+
+## Fourth sync (6 Dec 2026, 1 May – 6 Dec)
+
+- Every account-month of copied spending matched ERA's monthly totals to the cent. November's card total rose from $1,888.06 to $2,492.44 because charges dated late November posted after the 30 Nov read (Meta $508.19, Klaviyo $60, Bluehost $36.19).
+- Balances on 6 Dec: checking $5,000.22, savings $28.73, card owes $3,024.20, so net cash is **$2,005.75**.
+- All 11 deposit tags carried over by transaction id; the 14 Oct $2,260 transfer is still the only untagged deposit.
+- With September–November as the basis months, the November client deposits ($6,609.62, tagged client money) lift the "plus tagged money" line to about $2,300 a month. That is one-off design income, so treat that line as optimistic; the verdict still comes from payouts only.
