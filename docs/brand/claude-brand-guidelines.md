@@ -57,7 +57,7 @@ Body text needs at least 4.5:1.
 
 | Role | Face | Notes | Source |
 |---|---|---|---|
-| Display: titles, big numbers | Fraunces (Google Fonts), 600–700 | A soft, high-contrast serif, close in feel to the rounded serif around the logo | (proposed). The logo typeface itself is unidentified (brand file §4) |
+| Display: titles, big numbers | Archivo (Google Fonts), 800–900 | A heavy, solid sans for every heading. A serif display face was tried first and rejected | Owner's call, 17 Dec 2026 |
 | Text | Inter, 400–700 | Neutral, readable. Documents and invoices stay in Arial, as the invoice system already uses | (proposed) / (brand file §4) |
 | Labels: eyebrows, dates, credits, months | Space Mono, uppercase, letter-spaced | The "Institute" and internet-era signal: angel numbers, timestamps | (proposed), echoing Instagram |
 
@@ -117,7 +117,7 @@ Follow brand file §3. In short:
 
 ## 9. Decisions the owner still needs to make
 
-1. Approve Fraunces / Inter / Space Mono, or name the logo typeface so we can match it.
+1. Headings are settled (heavy sans, Archivo; owner, 17 Dec). Still open: approve Inter for text and Space Mono for labels, and name the logo typeface if it should be matched anywhere.
 2. Approve the green rule: signal on dark, forest on light.
 3. Does Hopecore purple become a brand colour, or stay in photography only?
 4. Send a clean logo file, and say whether the mark may sit on light backgrounds.
